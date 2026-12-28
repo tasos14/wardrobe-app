@@ -3,7 +3,14 @@ import { healthResponseSchema, type HealthResponse } from '@wardrobe/shared';
 import fastify, { type FastifyPluginCallback } from 'fastify';
 import { createTokenVerifier } from './auth';
 import { connectDatabase } from './database/connection';
-import { handleError, handleMalformedUrl, notFound, rateLimited } from './errors';
+import {
+  handleClientError,
+  handleError,
+  handleMalformedUrl,
+  handleUnmetExpectation,
+  notFound,
+  rateLimited,
+} from './errors';
 import { loggerOptions, type LoggerSettings } from './logging';
 import { ensureProfile } from './profile/repository';
 import { profileRoutes } from './profile/routes';
@@ -22,6 +29,8 @@ export const buildApp = (options: AppOptions) => {
   const app = fastify({
     logger: options.logger ? loggerOptions(options.logger) : false,
     frameworkErrors: handleMalformedUrl,
+    clientErrorHandler: handleClientError,
+    http: { requireHostHeader: false },
     return503OnClosing: false,
   });
   const database = connectDatabase(options.databaseUrl);
@@ -29,6 +38,9 @@ export const buildApp = (options: AppOptions) => {
 
   app.decorateRequest('userId', '');
   app.setErrorHandler(handleError);
+  app.server.on('checkExpectation', (_request, response) =>
+    handleUnmetExpectation(app.log, response),
+  );
   app.addHook('onClose', () => database.$client.end());
 
   app.register(rateLimit, {

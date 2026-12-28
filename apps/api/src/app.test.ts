@@ -1,3 +1,4 @@
+import { connect, type AddressInfo } from 'node:net';
 import { errorResponseSchema, healthResponseSchema } from '@wardrobe/shared';
 import type { FastifyPluginCallback, InjectOptions } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -110,6 +111,78 @@ describe('errors', () => {
     expect(Object.keys(response.json())).toEqual(['error']);
     expect(errorResponseSchema.strict().parse(response.json()).error.code).toBe(code);
     expect(response.body).not.toContain(secret);
+  });
+});
+
+const sendRaw = async (request: string) => {
+  const { lines, logger } = captureLogs();
+  const app = buildTestApp({ logger });
+  await app.listen({ host: '127.0.0.1', port: 0 });
+  const { port } = app.server.address() as AddressInfo;
+  const response = await new Promise<string>((resolve, reject) => {
+    let received = '';
+    const socket = connect(port, '127.0.0.1', () => socket.write(request));
+    socket.on('data', (chunk) => (received += chunk));
+    socket.on('error', reject);
+    socket.on('close', () => resolve(received));
+  });
+  await app.close();
+  const [head = '', body = ''] = response.split('\r\n\r\n');
+  return { status: Number(head.split(' ')[1]), body, logs: lines.join('') };
+};
+
+describe('errors raised before routing', () => {
+  const rawRequest = (requestLine: string, headers: string[], body = '') =>
+    [requestLine, ...headers, 'Connection: close', '', body].join('\r\n');
+  const host = 'Host: localhost';
+  const bearer = `Authorization: Bearer ${secret}`;
+  const cases: [string, number, string, () => string][] = [
+    [
+      'oversized headers',
+      431,
+      'headers_too_large',
+      () => rawRequest('GET /v1/profile HTTP/1.1', [host, `${bearer}${'a'.repeat(20_000)}`]),
+    ],
+    [
+      'an unknown method',
+      400,
+      'bad_request',
+      () => rawRequest('FOO /v1/profile HTTP/1.1', [host, bearer]),
+    ],
+    [
+      'an invalid chunk size',
+      400,
+      'bad_request',
+      () =>
+        rawRequest(
+          'PATCH /v1/profile HTTP/1.1',
+          [host, `Authorization: Bearer ${user.token}`, 'Transfer-Encoding: chunked'],
+          `${secret}\r\n`,
+        ),
+    ],
+    [
+      'a missing host header',
+      401,
+      'unauthorized',
+      () => rawRequest('GET /v1/profile HTTP/1.1', [bearer]),
+    ],
+    [
+      'an unmet expectation',
+      417,
+      'expectation_failed',
+      () => rawRequest('GET /v1/profile HTTP/1.1', [host, bearer, `Expect: ${secret}`]),
+    ],
+  ];
+
+  it.each(cases)('use the documented shape for %s', async (_name, status, code, request) => {
+    const response = await sendRaw(request());
+
+    expect(response.status).toBe(status);
+    expect(errorResponseSchema.strict().parse(JSON.parse(response.body)).error.code).toBe(code);
+    expect(response.body).not.toContain(secret);
+    expect(response.logs).toContain('request rejected');
+    expect(response.logs).not.toContain(secret);
+    expect(response.logs).not.toContain(user.token.split('.')[1]);
   });
 });
 
