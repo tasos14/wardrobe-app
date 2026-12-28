@@ -30,7 +30,7 @@ Risks:
 
 ## How the app uses it
 
-`createCutout(photoUri)` in `apps/mobile/src/cutout/createCutout.ts` is the only code that touches the library. It returns `{ status: 'cutout', uri }` or `{ status: 'unavailable' }`, including after 30 seconds without an answer. Replacing the library means changing that file.
+`createCutout(photoUri)` in `apps/mobile/src/cutout/createCutout.ts` is the only code that touches the library. It returns `{ status: 'cutout', uri }` or `{ status: 'unavailable' }`, including after 30 seconds without an answer. When the library finds nothing to keep, it reports success with a blank 1x1 image, so `createCutout` reads the size of the result and treats that as unavailable. Replacing the library means changing that file.
 
 For issue 6: the cutout is a PNG trimmed to the subject, saved in the app's files folder under the photo's file name, and nothing deletes it. The library handles one photo at a time.
 

@@ -1,6 +1,7 @@
 import { removeBackground } from '@six33/react-native-bg-removal';
 import * as ImagePicker from 'expo-image-picker';
 import { screen } from 'expo-router/testing-library';
+import { Image } from 'react-native';
 import { press, resetApp, signIn, startApp } from '../testing/app';
 import { fakeServer } from '../testing/server';
 
@@ -16,6 +17,8 @@ const library = jest.mocked(removeBackground);
 const camera = jest.mocked(ImagePicker.launchCameraAsync);
 const gallery = jest.mocked(ImagePicker.launchImageLibraryAsync);
 const permission = jest.mocked(ImagePicker.requestCameraPermissionsAsync);
+
+const size = jest.fn<Promise<{ width: number; height: number }>, [string]>();
 
 const picked = (uri: string) =>
   ({ canceled: false, assets: [{ uri }] }) as ImagePicker.ImagePickerResult;
@@ -38,6 +41,8 @@ beforeEach(() => {
   camera.mockReset().mockResolvedValue(picked('file:///cache/taken.jpg'));
   gallery.mockReset().mockResolvedValue(picked('file:///cache/shirt.jpg'));
   permission.mockReset();
+  size.mockReset().mockResolvedValue({ width: 800, height: 1200 });
+  jest.spyOn(Image, 'getSize').mockImplementation(size);
   answerPermission(true);
 });
 
