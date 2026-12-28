@@ -37,7 +37,9 @@ Use current stable versions and pin them in the lockfile.
 8. **Accessibility:** controls have labels, touch targets are at least 48dp, and colour is never the only signal.
 9. **Dates:** wear dates are calendar dates in the user's local time zone. Timestamps are UTC.
 10. **No code comments:** TypeScript and JavaScript files contain no comments, including JSX and doc comments. Use clear names and small functions; put lasting explanations in `docs/`. The only exceptions are directives that tools require, such as `@ts-expect-error`, and generated files. Never disable the lint rule to get around this.
-11. **Every issue:** includes tests, passes CI and keeps the README setup steps correct.
+11. **Root commands:** `pnpm check` runs type checks, lint and format checks for every workspace, and `pnpm test` runs every automated test. Both must work from a clean clone after `pnpm install`, starting any local service they need. The software factory and CI both rely on them.
+12. **Software factory:** `factory/` builds this repository's issues and is not part of the product. Issues never change it. Keep it out of the pnpm workspaces, type checks and formatting, but not out of the `no-comments` rule.
+13. **Every issue:** includes tests, passes CI and keeps the README setup steps correct.
 
 ## Data model
 

@@ -1,0 +1,31 @@
+{
+  "repo": "tasos14/wardrobe-app",
+  "remote": "origin",
+  "baseBranch": "main",
+  "branchPrefix": "factory/issue-",
+  "workDir": "../wardrobe-app.factory",
+  "trustedAuthors": ["tasos14"],
+  "personLabel": "needs-person",
+  "planFile": "docs/PLAN.md",
+  "protectedPaths": ["factory/", "docs/PLAN.md", ".claude/", ".nvmrc"],
+  "gate": [
+    "pnpm install --frozen-lockfile",
+    "pnpm check",
+    "pnpm test"
+  ],
+  "models": {
+    "build": "sonnet",
+    "fix": "sonnet",
+    "review": "opus",
+    "escalate": "opus"
+  },
+  "attempts": 3,
+  "fixRounds": 2,
+  "stationMinutes": 60,
+  "gateMinutes": 20,
+  "stationBudgetUsd": 15,
+  "commitAuthor": {
+    "name": "Tasos Theodoridis",
+    "email": ""
+  }
+}
