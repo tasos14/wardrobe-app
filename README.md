@@ -111,6 +111,8 @@ Build again with `pnpm android` after pulling a change that adds a native librar
 
 Sign in with any email address and [read the code](#read-local-emails). Settings, in the header, shows whether the app can reach the API.
 
+In a development build, Settings also has "Test background removal", which shows a photo beside its cutout. Use a real phone with Google Play services: the model is downloaded on first use. See [docs/decisions/background-removal.md](docs/decisions/background-removal.md).
+
 ## Reach the local API and Supabase
 
 `localhost` on a phone or emulator means that device, not your computer.

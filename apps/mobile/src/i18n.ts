@@ -37,6 +37,17 @@ const en = {
   errorExpiredCode: 'That code has expired. Send a new one.',
   errorOffline: 'No connection. Check your internet and try again.',
   errorTooManyAttempts: 'Too many attempts. Wait a minute and try again.',
+  testBackgroundRemoval: 'Test background removal',
+  backgroundRemovalTitle: 'Background removal test',
+  takePhoto: 'Take photo',
+  choosePhoto: 'Choose photo',
+  originalPhoto: 'Original photo',
+  cutoutPhoto: 'Cutout',
+  removingBackground: 'Removing background…',
+  processingTime: 'Processing time: {milliseconds} ms',
+  cutoutUnavailable: 'Cutout unavailable',
+  errorCameraDenied: 'Camera access is off. Allow it in the phone settings, or choose a photo.',
+  errorPhotoPicker: 'Could not open the camera or gallery. Please try again.',
   errorUnknown: 'Something went wrong. Please try again.',
 } as const;
 

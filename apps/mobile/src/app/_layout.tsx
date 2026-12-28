@@ -36,6 +36,9 @@ function Screens() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ title: t('settings') }} />
       </Stack.Protected>
+      <Stack.Protected guard={__DEV__ && status === 'signedIn'}>
+        <Stack.Screen name="background-removal" options={{ title: t('backgroundRemovalTitle') }} />
+      </Stack.Protected>
       <Stack.Protected guard={status === 'signedOut'}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
