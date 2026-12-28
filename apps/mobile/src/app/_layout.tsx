@@ -1,5 +1,57 @@
-import { Stack } from 'expo-router';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useColorScheme } from 'react-native';
+import { AuthProvider, useAuth } from '../auth/AuthProvider';
+import { LoadingState } from '../components/LoadingState';
+import { t } from '../i18n';
+import { queryClient } from '../queryClient';
+import { useThemeColors } from '../theme';
+
+const useNavigationTheme = () => {
+  const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
+  const colors = useThemeColors();
+
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.surface,
+      text: colors.text,
+      border: colors.border,
+    },
+  };
+};
+
+function Screens() {
+  const { status } = useAuth();
+
+  if (status === 'loading') return <LoadingState />;
+
+  return (
+    <Stack>
+      <Stack.Protected guard={status === 'signedIn'}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="settings" options={{ title: t('settings') }} />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'signedOut'}>
+        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <ThemeProvider value={useNavigationTheme()}>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <Screens />
+          <StatusBar style="auto" />
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
 }

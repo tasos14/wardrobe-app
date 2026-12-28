@@ -45,7 +45,17 @@ This starts Supabase in Docker and, on a new database, applies every migration. 
 | `pnpm db:reset`   | Delete all local data and apply the migrations again      |
 | `pnpm db:stop`    | Stop Supabase and keep the data                           |
 
-The seed script runs only against a local Supabase, and does nothing if the test user already has clothes. Emails sent locally, including sign-in codes, appear at `http://127.0.0.1:54324`.
+The seed script runs only against a local Supabase, and does nothing if the test user already has clothes.
+
+Changes to `supabase/config.jsonc` or `supabase/templates` take effect after `pnpm db:stop` and `pnpm db:start`.
+
+### Read local emails
+
+The local Supabase sends no real email. Every message, including sign-in codes, is caught by Mailpit: open `http://127.0.0.1:54324` in a browser on your computer. The code is in the newest "Your Wardrobe sign-in code" message. Any address works, and a new address creates an account.
+
+A code is 6 digits and works for 10 minutes. The template is `supabase/templates/sign-in-code.html`. A hosted Supabase project needs the same template for both "Magic Link" and "Confirm signup", a 6-digit code and a 600-second expiry; the app relies on that expiry to tell an expired code from a wrong one.
+
+Just after `pnpm db:start`, Auth can send its default link email for about 10 seconds. Request another code.
 
 Every table has row-level security with no policies, so the public key cannot read or write them. A new table needs `enable row level security` in its migration.
 
@@ -70,6 +80,21 @@ The values in `.env.example` are those of the local Supabase. See [docs/api.md](
 
 ## Run the app
 
+With the database and the API running, create the app's settings:
+
+```sh
+cp apps/mobile/.env.example apps/mobile/.env
+pnpm exec supabase status
+```
+
+Copy the publishable key from the status output into `apps/mobile/.env`.
+
+| Variable                               | Meaning                                         |
+| -------------------------------------- | ----------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`                  | Address of the API, as the phone sees it        |
+| `EXPO_PUBLIC_SUPABASE_URL`             | Address of Supabase, as the phone sees it       |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public key, safe to ship. Never the service key |
+
 Start an emulator or connect a phone, then build and install the development build:
 
 ```sh
@@ -82,7 +107,54 @@ The first build takes several minutes. It also starts the development server. La
 pnpm mobile
 ```
 
-The app reaches the API at `http://10.0.2.2:3000`, which is your computer as seen from the Android emulator. On a physical phone, copy `apps/mobile/.env.example` to `apps/mobile/.env`, set `EXPO_PUBLIC_API_URL` to your computer's network address, and restart the development server.
+Build again with `pnpm android` after pulling a change that adds a native library or edits `apps/mobile/app.json`. Restart the development server after editing `.env`.
+
+Sign in with any email address and [read the code](#read-local-emails). Settings, in the header, shows whether the app can reach the API.
+
+## Reach the local API and Supabase
+
+`localhost` on a phone or emulator means that device, not your computer.
+
+### Android emulator
+
+The emulator reaches your computer at `10.0.2.2`. The values in `.env.example` already use it:
+
+```sh
+EXPO_PUBLIC_API_URL=http://10.0.2.2:3000
+EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321
+```
+
+### Physical phone over USB
+
+With USB debugging on, forward the phone's ports to your computer:
+
+```sh
+adb reverse tcp:8081 tcp:8081
+adb reverse tcp:3000 tcp:3000
+adb reverse tcp:54321 tcp:54321
+```
+
+Then set:
+
+```sh
+EXPO_PUBLIC_API_URL=http://localhost:3000
+EXPO_PUBLIC_SUPABASE_URL=http://localhost:54321
+```
+
+Run the `adb reverse` commands again after reconnecting the phone.
+
+### Physical phone over Wi-Fi
+
+Put the phone and computer on the same network and find the computer's address, for example with `ipconfig getifaddr en0` on macOS, `hostname -I` on Linux or `ipconfig` on Windows. With the address `192.168.1.20`, set:
+
+```sh
+EXPO_PUBLIC_API_URL=http://192.168.1.20:3000
+EXPO_PUBLIC_SUPABASE_URL=http://192.168.1.20:54321
+```
+
+Allow ports 3000, 8081 and 54321 through the computer's firewall. To check the connection, open `http://192.168.1.20:3000/health` in the phone's browser. Use this only on a network you trust: the local Supabase has well-known keys.
+
+In all three cases, leave `SUPABASE_URL` in `apps/api/.env` as `http://127.0.0.1:54321`. Local tokens name that address as their issuer, whichever address the phone used.
 
 ## Checks
 
