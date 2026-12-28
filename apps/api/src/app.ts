@@ -1,10 +1,74 @@
+import rateLimit from '@fastify/rate-limit';
 import { healthResponseSchema, type HealthResponse } from '@wardrobe/shared';
-import fastify, { type FastifyServerOptions } from 'fastify';
+import fastify, { type FastifyPluginCallback } from 'fastify';
+import { createTokenVerifier } from './auth';
+import { connectDatabase } from './database/connection';
+import {
+  handleClientError,
+  handleError,
+  handleMalformedUrl,
+  handleUnmetExpectation,
+  notFound,
+  rateLimited,
+} from './errors';
+import { loggerOptions, type LoggerSettings } from './logging';
+import { ensureProfile } from './profile/repository';
+import { profileRoutes } from './profile/routes';
 
-export const buildApp = (options: FastifyServerOptions = {}) => {
-  const app = fastify(options);
+export interface AppOptions {
+  supabaseUrl: string;
+  databaseUrl: string;
+  rateLimit?: number;
+  logger?: LoggerSettings;
+  routes?: FastifyPluginCallback[];
+}
 
-  app.get('/health', (): HealthResponse => healthResponseSchema.parse({ status: 'ok' }));
+const requestsPerMinute = 300;
+
+export const buildApp = (options: AppOptions) => {
+  const app = fastify({
+    logger: options.logger ? loggerOptions(options.logger) : false,
+    frameworkErrors: handleMalformedUrl,
+    clientErrorHandler: handleClientError,
+    http: { requireHostHeader: false },
+    return503OnClosing: false,
+  });
+  const database = connectDatabase(options.databaseUrl);
+  const verifyToken = createTokenVerifier(options.supabaseUrl);
+
+  app.decorateRequest('userId', '');
+  app.setErrorHandler(handleError);
+  app.server.on('checkExpectation', (_request, response) =>
+    handleUnmetExpectation(app.log, response),
+  );
+  app.addHook('onClose', () => database.$client.end());
+
+  app.register(rateLimit, {
+    max: options.rateLimit ?? requestsPerMinute,
+    timeWindow: '1 minute',
+    errorResponseBuilder: (_request, context) => rateLimited(context.statusCode),
+  });
+
+  app.after(() => {
+    app.setNotFoundHandler({ preHandler: app.rateLimit() }, () => {
+      throw notFound();
+    });
+
+    app.get('/health', (): HealthResponse => healthResponseSchema.parse({ status: 'ok' }));
+
+    app.register(
+      (v1, _options, done) => {
+        v1.addHook('preParsing', async (request) => {
+          await verifyToken(request);
+          await ensureProfile(database, request.userId);
+        });
+        profileRoutes(v1, database);
+        for (const routes of options.routes ?? []) v1.register(routes);
+        done();
+      },
+      { prefix: '/v1' },
+    );
+  });
 
   return app;
 };

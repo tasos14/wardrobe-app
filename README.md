@@ -51,13 +51,22 @@ Every table has row-level security with no policies, so the public key cannot re
 
 ## Run the API
 
+With the database running:
+
 ```sh
+cp apps/api/.env.example apps/api/.env
 pnpm api
 ```
 
 In another terminal, `curl http://localhost:3000/health` returns `{"status":"ok"}`.
 
-To change the address or port, copy `apps/api/.env.example` to `apps/api/.env` and edit it.
+| Variable       | Meaning                                   |
+| -------------- | ----------------------------------------- |
+| `SUPABASE_URL` | Supabase project that issues the tokens   |
+| `DATABASE_URL` | PostgreSQL connection string              |
+| `HOST`, `PORT` | Address the API listens on, both optional |
+
+The values in `.env.example` are those of the local Supabase. See [docs/api.md](docs/api.md) for authentication, errors, limits and logging.
 
 ## Run the app
 
