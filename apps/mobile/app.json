@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Wardrobe",
+    "slug": "wardrobe",
+    "version": "0.1.0",
+    "scheme": "wardrobe",
+    "orientation": "portrait",
+    "platforms": ["android"],
+    "android": {
+      "package": "com.example.wardrobe"
+    },
+    "plugins": ["expo-router"]
+  }
+}

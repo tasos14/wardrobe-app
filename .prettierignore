@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+docs/PLAN.md
+factory/
+.claude/
+dist/
+coverage/
+.expo/
+expo-env.d.ts
+apps/mobile/android/
+apps/mobile/ios/
