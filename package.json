@@ -10,6 +10,7 @@
     "api": "pnpm --filter @wardrobe/api dev",
     "mobile": "pnpm --filter @wardrobe/mobile start",
     "android": "pnpm --filter @wardrobe/mobile android",
+    "phone": "node factory/src/phone.ts",
     "db:start": "supabase start",
     "db:migrate": "supabase migration up",
     "db:reset": "supabase db reset",

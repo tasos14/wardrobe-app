@@ -12,7 +12,7 @@ The approach is inspired by [build-a-software-factory](https://github.com/alxb1t
 
 ## Start
 
-You need Node 24, pnpm, git, `gh` and Claude Code, the last two signed in. Install Android Studio and set `ANDROID_HOME` before issue 1, or Claude cannot check that the app builds. Docker must be running from issue 2 onwards.
+You need Node 24, pnpm, git, `gh` and Claude Code, the last two signed in. Run `pnpm phone setup` first, or Claude cannot check that the app builds. Docker must be running from issue 2 onwards.
 
 ```sh
 nvm use
@@ -36,6 +36,20 @@ node factory/src/cli.ts run 1
 | `clean` | Removes worktrees whose pull request is merged |
 
 An issue is ready when it is open, was written by a trusted author, has no open blockers, has no open factory pull request and is not labelled `needs-person`. Merging a pull request closes its issue, which unblocks the next ones. Pull requests from `--assist` do not close the issue, because your part remains: close it yourself.
+
+## Test on your phone
+
+Connect an Android phone by USB, with USB debugging turned on in its Developer options. An emulator that is already running works too.
+
+| Command | What it does |
+|---|---|
+| `pnpm phone setup` | Installs Java 17 and the Android tools with Homebrew. Run it once; Google asks you to accept its licences |
+| `pnpm phone 5` | Opens the app from the factory's work on issue 5, before you merge it |
+| `pnpm phone` | Opens the app from this folder, such as `main` after a merge |
+
+It starts Docker, the database and the API, connects the phone and opens the app. It needs no `.env` files. The Android app is built only when something native changed since the last build on that phone; add `--rebuild` to force it. Press Ctrl+C to stop the app server and the API. The database keeps running.
+
+All versions share one local database. If an issue you tested changed the database, another version may refuse to start and tell you how to reset it, which deletes your local test data.
 
 ## What the script checks
 

@@ -80,6 +80,15 @@ The values in `.env.example` are those of the local Supabase. See [docs/api.md](
 
 ## Run the app
 
+On macOS, one command does everything below for a phone connected by USB:
+
+```sh
+pnpm phone setup
+pnpm phone
+```
+
+Run `setup` once; it installs Java and the Android tools. See [factory/README.md](factory/README.md#test-on-your-phone). To do it by hand instead:
+
 With the database and the API running, create the app's settings:
 
 ```sh
