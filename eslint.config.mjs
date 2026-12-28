@@ -32,6 +32,10 @@ export default defineConfig(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
+    files: ['apps/mobile/jest.setup.js'],
+    languageOptions: { globals: globals.jest },
+  },
+  {
     files: ['apps/mobile/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
   },
