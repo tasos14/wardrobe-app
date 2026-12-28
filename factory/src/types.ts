@@ -57,9 +57,17 @@ export type StationJob = {
   onActivity: (text: string) => void;
 };
 
-export type StationResult =
-  | { ok: true; output: unknown; costUsd: number }
-  | { ok: false; error: string; costUsd: number };
+export type Usage = { tokensIn: number | null; tokensOut: number | null; costUsd: number | null };
+
+export type StationResult = ({ ok: true; output: unknown } | { ok: false; error: string }) & { usage: Usage };
+
+export type JobRecord = Usage & { step: string; model: string; result: string; seconds: number | null };
+
+export type CheckTime = { command: string; seconds: number };
+
+export type LineCount = { files: number; added: number; removed: number };
+
+export type ChangeSize = { code: LineCount; tests: LineCount; other: LineCount };
 
 export type Agent = (job: StationJob) => Promise<StationResult>;
 
@@ -89,7 +97,7 @@ export type RunState = {
   summaries: string[];
   criteria: Criterion[];
   findings: Finding[];
-  costUsd: number;
+  jobs: JobRecord[];
   pullRequest: string;
 };
 

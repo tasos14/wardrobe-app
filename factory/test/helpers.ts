@@ -42,10 +42,10 @@ export function world(steps: Step[], gate = "test ! -f broken.txt") {
     const step = steps.shift();
     if (!step) throw new Error(`unexpected ${job.station} station`);
     const output = step(job);
-    return output === undefined ? { ok: false, error: "usage limit reached", costUsd: 0 } : { ok: true, output, costUsd: 1 };
+    return output === undefined ? { ok: false, error: "usage limit reached", usage: { tokensIn: null, tokensOut: null, costUsd: null } } : { ok: true, output, usage: { tokensIn: 1000, tokensOut: 10, costUsd: 1 } };
   };
   const opened: { branch: string; title: string; body: string; draft: boolean }[] = [];
-  const updated: number[] = [];
+  const updated: { number: number; body: string }[] = [];
   const pullRequests: PullRequest[] = [];
   const deps: RunDeps = {
     root,
@@ -66,7 +66,7 @@ export function world(steps: Step[], gate = "test ! -f broken.txt") {
         pullRequests.push(made);
         return made;
       },
-      updatePullRequest: (number) => void updated.push(number),
+      updatePullRequest: (number, { body }) => void updated.push({ number, body }),
     },
   };
   const remoteFiles = (branch: string) => git(remote, "ls-tree", "-r", "--name-only", branch).split("\n");

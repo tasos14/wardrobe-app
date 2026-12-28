@@ -1,12 +1,13 @@
 import { existsSync } from "node:fs";
 import { gateProblem, pathProblem } from "./checks.ts";
-import { addWorktree, commit, currentBranch, discardChanges, fetchBase, head, isClean, push, rebase, stageAll } from "./git.ts";
+import { addWorktree, commit, currentBranch, discardChanges, fetchBase, head, isClean, numstat, push, rebase, stageAll } from "./git.ts";
+import { sizeOf, totalCost } from "./metrics.ts";
 import { buildPrompt } from "./prompts.ts";
 import { pullRequestBody } from "./pull-request.ts";
 import { branchFor, criteriaOf } from "./queue.ts";
 import { BUILD_SCHEMA, criteriaProblem, mustFix, readBuild, readReview, REVIEW_SCHEMA } from "./reports.ts";
 import { newState, readState, saveState, writeLog, type Paths } from "./state.ts";
-import type { Agent, Config, GitHub, Issue, Outcome, RunCommand, RunState } from "./types.ts";
+import type { Agent, CheckTime, Config, GitHub, Issue, JobRecord, Outcome, RunCommand, RunState, StationJob, StationResult } from "./types.ts";
 
 export type RunDeps = {
   root: string;
@@ -71,6 +72,17 @@ function halt(save: () => void, why: string): Outcome {
   return { kind: "halt", why };
 }
 
+async function work(deps: RunDeps, state: RunState, save: () => void, step: string, job: StationJob): Promise<{ result: StationResult; record: JobRecord }> {
+  const record: JobRecord = { step, model: job.model, result: "interrupted", seconds: null, tokensIn: null, tokensOut: null, costUsd: null };
+  state.jobs.push(record);
+  save();
+  const started = performance.now();
+  const result = await deps.agent(job);
+  Object.assign(record, result.usage, { seconds: (performance.now() - started) / 1000, result: result.ok ? "rejected" : "failed" });
+  save();
+  return { result, record };
+}
+
 async function change(deps: RunDeps, issue: Issue, state: RunState, branch: string, save: () => void, say: (text: string) => void): Promise<Outcome | undefined> {
   const { config, paths } = deps;
   const station = state.stage === "fix" ? "fix" : "build";
@@ -80,15 +92,14 @@ async function change(deps: RunDeps, issue: Issue, state: RunState, branch: stri
     const model = attempt === 1 ? config.models[station] : config.models.escalate;
     say(`${station}: attempt ${attempt} of ${config.attempts} with ${model}`);
     const prompt = buildPrompt(config, station, issue, state);
-    const result = await deps.agent({ station, model, prompt, cwd, schema: BUILD_SCHEMA, readOnly: false, onActivity: (text) => say(`  ${text}`) });
-    state.costUsd += result.costUsd;
-    save();
+    const { result, record } = await work(deps, state, save, `${station === "build" ? "Build" : "Fix"}, attempt ${attempt}`, { station, model, prompt, cwd, schema: BUILD_SCHEMA, readOnly: false, onActivity: (text) => say(`  ${text}`) });
     if (!result.ok) return halt(save, result.error);
     if (currentBranch(cwd) !== branch) return halt(save, `the ${station} station left the branch ${branch}`);
 
     const report = readBuild(result.output);
     if (report?.status === "blocked") {
       state.question = report.question || report.summary;
+      record.result = "asked a question";
       save();
       return { kind: "question", question: state.question };
     }
@@ -110,6 +121,7 @@ async function change(deps: RunDeps, issue: Issue, state: RunState, branch: stri
         const subject = station === "build" ? issue.title : `Address review findings for #${issue.number}`;
         state.head = commit(cwd, config, `${subject}\n\n${report.summary}\n\nRefs #${issue.number}\n\n${ATTRIBUTION}`);
       }
+      record.result = "accepted";
       state.summaries.push(report.summary);
       state.criteria = report.criteria;
       state.lastFailure = "";
@@ -130,8 +142,7 @@ async function review(deps: RunDeps, issue: Issue, state: RunState, save: () => 
   const cwd = paths.worktree;
   say(`review: round ${state.rounds + 1} with ${config.models.review}`);
   const prompt = buildPrompt(config, "review", issue, state);
-  const result = await deps.agent({ station: "review", model: config.models.review, prompt, cwd, schema: REVIEW_SCHEMA, readOnly: true, onActivity: (text) => say(`  ${text}`) });
-  state.costUsd += result.costUsd;
+  const { result, record } = await work(deps, state, save, `Review, round ${state.rounds + 1}`, { station: "review", model: config.models.review, prompt, cwd, schema: REVIEW_SCHEMA, readOnly: true, onActivity: (text) => say(`  ${text}`) });
   if (currentBranch(cwd) !== branchFor(config, issue.number)) return halt(save, "the review station left the branch");
   if (head(cwd) !== state.head || !isClean(cwd)) {
     say("review: discarded changes the reviewer made");
@@ -144,6 +155,7 @@ async function review(deps: RunDeps, issue: Issue, state: RunState, save: () => 
 
   state.criteria = report.criteria;
   state.findings = mustFix(report);
+  record.result = state.findings.length > 0 ? `${state.findings.length} to fix` : "nothing to fix";
   const notes = report.findings.filter((finding) => finding.severity === "note");
   for (const note of notes) writeLog(paths, `review note: ${note.where}: ${note.problem}`);
   say(`review: ${state.findings.length} to fix, ${notes.length} notes`);
@@ -166,7 +178,8 @@ async function release(deps: RunDeps, issue: Issue, state: RunState, branch: str
   state.start = base;
   state.head = head(cwd);
   save();
-  const problem = await gateProblem(config, deps.run, cwd, say);
+  const checks: CheckTime[] = [];
+  const problem = await gateProblem(config, deps.run, cwd, say, checks);
   if (problem) {
     state.stage = "fix";
     state.findings = [...state.findings, { severity: "must_fix", where: `after updating to ${config.baseBranch}`, problem: "The checks fail", evidence: problem }];
@@ -177,13 +190,13 @@ async function release(deps: RunDeps, issue: Issue, state: RunState, branch: str
   say(`release: pushing ${branch}`);
   push(cwd, config, branch);
   const draft = state.findings.length > 0;
-  const body = pullRequestBody(config, issue, state);
+  const body = pullRequestBody(config, issue, state, { jobs: state.jobs, checks, size: sizeOf(numstat(cwd, base)) });
   const existing = github.pullRequests().find((pr) => pr.branch === branch && pr.state === "OPEN");
   if (existing) github.updatePullRequest(existing.number, { body, draft });
   const url = existing?.url ?? github.createPullRequest({ branch, title: issue.title, body, draft }).url;
   state.pullRequest = url;
   state.stage = "done";
   save();
-  say(`release: ${url} (model usage about $${state.costUsd.toFixed(2)} at API prices)`);
+  say(`release: ${url} (model usage ${totalCost(state.jobs)} at API prices)`);
   return { kind: "done", url, draft };
 }

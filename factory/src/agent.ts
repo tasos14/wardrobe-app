@@ -1,5 +1,5 @@
 import { stationEnv, stream } from "./process.ts";
-import type { Agent, Config } from "./types.ts";
+import type { Agent, Config, Usage } from "./types.ts";
 
 const READ_TOOLS = ["Read", "Glob", "Grep", "Bash"];
 const WRITE_TOOLS = [...READ_TOOLS, "Edit", "Write", "WebSearch", "WebFetch"];
@@ -13,6 +13,7 @@ type StreamEntry = {
   result?: string;
   structured_output?: unknown;
   total_cost_usd?: number;
+  modelUsage?: Record<string, { inputTokens?: number; outputTokens?: number; cacheReadInputTokens?: number; cacheCreationInputTokens?: number }>;
 };
 
 export function claudeArgs(config: Config, model: string, schema: object, readOnly: boolean): string[] {
@@ -48,6 +49,16 @@ export function activities(entry: StreamEntry): string[] {
     });
 }
 
+export function usageOf(result: StreamEntry | undefined): Usage {
+  const models = result?.modelUsage ? Object.values(result.modelUsage) : undefined;
+  const total = (pick: (model: NonNullable<typeof models>[number]) => number): number | null => models?.reduce((sum, model) => sum + pick(model), 0) ?? null;
+  return {
+    tokensIn: total((model) => (model.inputTokens ?? 0) + (model.cacheReadInputTokens ?? 0) + (model.cacheCreationInputTokens ?? 0)),
+    tokensOut: total((model) => model.outputTokens ?? 0),
+    costUsd: result?.total_cost_usd ?? null,
+  };
+}
+
 export function claudeAgent(config: Config, bin = process.env.FACTORY_CLAUDE_BIN ?? "claude"): Agent {
   return async (job) => {
     let result: StreamEntry | undefined;
@@ -65,12 +76,12 @@ export function claudeAgent(config: Config, bin = process.env.FACTORY_CLAUDE_BIN
         for (const activity of activities(entry)) job.onActivity(activity);
       },
     });
-    const costUsd = result?.total_cost_usd ?? 0;
-    if (run.timedOut) return { ok: false, error: `the ${job.station} station timed out after ${config.stationMinutes} minutes`, costUsd };
-    if (!result) return { ok: false, error: `Claude Code exited with code ${run.code}: ${run.output.slice(-1500)}`, costUsd };
+    const usage = usageOf(result);
+    if (run.timedOut) return { ok: false, error: `the ${job.station} station timed out after ${config.stationMinutes} minutes`, usage };
+    if (!result) return { ok: false, error: `Claude Code exited with code ${run.code}: ${run.output.slice(-1500)}`, usage };
     if (result.is_error || result.structured_output === undefined) {
-      return { ok: false, error: `Claude Code reported ${result.subtype ?? "an error"}: ${result.result ?? "no report was returned"}`, costUsd };
+      return { ok: false, error: `Claude Code reported ${result.subtype ?? "an error"}: ${result.result ?? "no report was returned"}`, usage };
     }
-    return { ok: true, output: result.structured_output, costUsd };
+    return { ok: true, output: result.structured_output, usage };
   };
 }

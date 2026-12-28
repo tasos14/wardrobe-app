@@ -108,6 +108,33 @@ test("a run stopped by a usage limit continues at the same station", async () =>
   assert.equal((await runIssue(w.deps, request)).kind, "halt");
   assert.equal((await runIssue(w.deps, request)).kind, "done");
   assert.deepEqual(w.jobs.map((job) => job.station), ["build", "review", "review"]);
+  assert.match(w.opened[0].body, /Total cost: at least \$2\.00/);
+  assert.match(w.opened[0].body, /\| Review, round 1 \| opus \| failed \|.*unknown \|/);
+});
+
+test("the pull request shows what each job cost, the size of the change and the check times", async () => {
+  const w = world([
+    (job) => { write(job, "broken.txt"); return built(); },
+    (job) => { rmSync(join(job.cwd, "broken.txt")); write(job, "a.ts", "1\n2\n"); write(job, "a.test.ts"); return built(); },
+    () => reviewed(),
+  ]);
+  await runIssue(w.deps, request);
+  const { body } = w.opened[0];
+  assert.match(body, /Total cost: \$3\.00/);
+  assert.match(body, /\| Build, attempt 1 \| sonnet \| rejected \| [\d.]+s \| 1,000 \| 10 \| \$1\.00 \|/);
+  assert.match(body, /\| Build, attempt 2 \| opus \| accepted \|/);
+  assert.match(body, /\| Review, round 1 \| opus \| nothing to fix \|/);
+  assert.match(body, /\*\*3 jobs\*\* \| .* \| \*\*3,000\*\* \| \*\*30\*\* \| \*\*\$3\.00\*\* \|/);
+  assert.match(body, /\| Code \| 1 \| \+2 \| -0 \|/);
+  assert.match(body, /\| Tests \| 1 \| \+1 \| -0 \|/);
+  assert.match(body, /\| `test ! -f broken\.txt` \| [\d.]+s \|/);
+});
+
+test("a job stopped before it reports still counts, with an unknown cost", async () => {
+  const w = world([() => { throw new Error("killed"); }]);
+  await assert.rejects(runIssue(w.deps, request));
+  const saved = readState(w.deps.paths);
+  assert.deepEqual(saved?.jobs.map((job) => [job.result, job.costUsd]), [["interrupted", null]]);
 });
 
 test("changes merged meanwhile are brought in before the pull request", async () => {
@@ -136,7 +163,8 @@ test("a revision updates the same pull request", async () => {
   saveState(w.deps.paths, { ...state, stage: "fix", rounds: 0, findings: [finding] });
   assert.equal((await runIssue(w.deps, request)).kind, "done");
   assert.equal(w.opened.length, 1);
-  assert.deepEqual(w.updated, [1]);
+  assert.deepEqual(w.updated.map((update) => update.number), [1]);
+  assert.match(w.updated[0].body, /Total cost: \$4\.00/);
   assert.ok(w.remoteFiles(BRANCH).includes("b.txt"));
   assert.ok(existsSync(w.deps.paths.state));
 });

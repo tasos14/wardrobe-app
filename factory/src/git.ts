@@ -44,6 +44,8 @@ export function stageAll(cwd: string, onto: string): string[] {
   return names.split("\0").filter(Boolean);
 }
 
+export const numstat = (cwd: string, base: string): string => git(cwd, "diff", "--numstat", "--no-renames", "-z", base, "HEAD");
+
 export function commit(cwd: string, config: Config, message: string): string {
   const { name, email } = config.commitAuthor;
   git(cwd, "-c", `user.name=${name}`, "-c", `user.email=${email}`, "commit", "--quiet", "--no-verify", "-m", message);

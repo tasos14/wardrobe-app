@@ -1,8 +1,10 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { Config, RunState } from "./types.ts";
+import type { Config, JobRecord, RunState } from "./types.ts";
 
 export type Paths = { work: string; worktree: string; state: string; log: string; lock: string };
+
+const UNRECORDED = "not recorded";
 
 export function pathsFor(root: string, config: Config, issue: number): Paths {
   const work = resolve(root, config.workDir);
@@ -17,10 +19,18 @@ export function pathsFor(root: string, config: Config, issue: number): Paths {
 
 export const newState = (issue: number, assist: boolean, start: string): RunState => ({
   issue, assist, stage: "build", start, head: start, rounds: 0, answers: [], lastFailure: "", question: "",
-  summaries: [], criteria: [], findings: [], costUsd: 0, pullRequest: "",
+  summaries: [], criteria: [], findings: [], jobs: [], pullRequest: "",
 });
 
-export const readState = (paths: Paths): RunState | undefined => (existsSync(paths.state) ? JSON.parse(readFileSync(paths.state, "utf8")) : undefined);
+const earlierJobs = (costUsd: number): JobRecord => ({
+  step: "Earlier jobs", model: UNRECORDED, result: UNRECORDED, seconds: null, tokensIn: null, tokensOut: null, costUsd,
+});
+
+export function readState(paths: Paths): RunState | undefined {
+  if (!existsSync(paths.state)) return undefined;
+  const { costUsd, ...saved }: RunState & { costUsd?: number } = JSON.parse(readFileSync(paths.state, "utf8"));
+  return { ...saved, jobs: saved.jobs ?? (costUsd ? [earlierJobs(costUsd)] : []) };
+}
 
 export function saveState(paths: Paths, state: RunState): void {
   mkdirSync(join(paths.work, "runs"), { recursive: true });

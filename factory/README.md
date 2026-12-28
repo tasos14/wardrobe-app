@@ -47,6 +47,15 @@ An issue is ready when it is open, was written by a trusted author, has no open 
 
 Criteria Claude could not check, such as those needing a real phone, appear as **Check by hand** in the pull request.
 
+## Metrics
+
+Every pull request ends with a Metrics section: the total cost, then the model, result, time, tokens and cost of each Claude job, the size of the change in code and tests, and how long each final check took. `revise` updates it.
+
+- Cost is Claude Code's estimate at API prices. On a Claude subscription it is not a bill
+- Rejected and failed attempts count. A job stopped before it reported has an unknown cost, and the total then says "at least"
+- `--restart` also discards the metrics of the work it throws away
+- The repository is public, so these figures are too
+
 ## Safety
 
 **Claude runs commands on this computer, with your user account and network access, and it is not sandboxed.** The factory limits this but does not remove the risk:

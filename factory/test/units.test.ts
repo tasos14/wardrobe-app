@@ -5,11 +5,12 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { claudeAgent, claudeArgs } from "../src/agent.ts";
 import { pathProblem } from "../src/checks.ts";
+import { duration, sizeOf } from "../src/metrics.ts";
 import { gateEnv, hostEnv, runCommand, stationEnv } from "../src/process.ts";
 import { pullRequestBody } from "../src/pull-request.ts";
 import { criteriaOf, readyIssues, refusal, standing } from "../src/queue.ts";
 import { criteriaProblem, mustFix, readBuild, readReview } from "../src/reports.ts";
-import { newState, pathsFor, takeLock } from "../src/state.ts";
+import { newState, pathsFor, readState, saveState, takeLock } from "../src/state.ts";
 import { config, issue } from "./helpers.ts";
 
 test("an issue is ready only when every blocker is closed", () => {
@@ -88,9 +89,9 @@ test("Claude Code's stream is read, and a missing report is an error", async () 
   const job = { station: "build" as const, model: "m", prompt: "p", cwd: folder, schema: {}, readOnly: false, onActivity: (text: string) => void seen.push(text) };
   const good = fake("good", [
     { type: "assistant", message: { content: [{ type: "tool_use", name: "Read", input: { file_path: "a.ts" } }] } },
-    { total_cost_usd: 0.5, type: "result", is_error: false, structured_output: { a: 1 } },
+    { total_cost_usd: 0.5, modelUsage: { a: { inputTokens: 1, cacheReadInputTokens: 20, cacheCreationInputTokens: 300, outputTokens: 4 }, b: { inputTokens: 1000, outputTokens: 5 } }, type: "result", is_error: false, structured_output: { a: 1 } },
   ]);
-  assert.deepEqual(await claudeAgent(config, good)(job), { ok: true, output: { a: 1 }, costUsd: 0.5 });
+  assert.deepEqual(await claudeAgent(config, good)(job), { ok: true, output: { a: 1 }, usage: { tokensIn: 1321, tokensOut: 9, costUsd: 0.5 } });
   assert.deepEqual(seen, ["Read a.ts"]);
   assert.equal((await claudeAgent(config, fake("limit", [{ type: "result", is_error: true, result: "limit reached" }]))(job)).ok, false);
   assert.equal((await claudeAgent(config, fake("silent", []))(job)).ok, false);
@@ -116,9 +117,28 @@ test("only one run holds the lock, and a dead run's lock is replaced", () => {
 
 test("the pull request closes the issue unless a person is still needed, and mentions nobody", () => {
   const state = { ...newState(7, false, "s"), summaries: ["Uses @types/node"], criteria: [{ criterion: "A", verdict: "not_verified" as const, evidence: "phone" }] };
-  const body = pullRequestBody(config, issue({}), state);
+  const metrics = { jobs: [], checks: [], size: sizeOf("") };
+  const body = pullRequestBody(config, issue({}), state, metrics);
   assert.match(body, /^Closes #7/);
   assert.match(body, /Check by hand/);
   assert.doesNotMatch(body, /@types/);
-  assert.match(pullRequestBody(config, issue({}), { ...state, assist: true }), /^Refs #7/);
+  assert.match(pullRequestBody(config, issue({}), { ...state, assist: true }, metrics), /^Refs #7/);
+});
+
+test("changed lines are split into code, tests and the rest", () => {
+  const size = sizeOf("3\t1\tapps/api/src/a.ts\0" + "5\t0\tapps/api/src/a.test.ts\0" + "900\t2\tpnpm-lock.yaml\0" + "-\t-\tapps/mobile/assets/icon.png\0");
+  assert.deepEqual(size.code, { files: 1, added: 3, removed: 1 });
+  assert.deepEqual(size.tests, { files: 1, added: 5, removed: 0 });
+  assert.deepEqual(size.other, { files: 2, added: 900, removed: 2 });
+});
+
+test("times are easy to read", () => {
+  assert.deepEqual([1.234, 42.4, 59.7, 299, 3720].map(duration), ["1.2s", "42s", "60s", "4m 59s", "1h 2m"]);
+});
+
+test("a run saved before metrics existed keeps its total cost", () => {
+  const paths = pathsFor(mkdtempSync(join(tmpdir(), "factory-state-")), { ...config, workDir: "work" }, 1);
+  const { jobs: _, ...old } = newState(1, false, "s");
+  saveState(paths, { ...old, costUsd: 1.09 } as never);
+  assert.deepEqual(readState(paths)?.jobs.map((job) => [job.step, job.costUsd, job.seconds]), [["Earlier jobs", 1.09, null]]);
 });
