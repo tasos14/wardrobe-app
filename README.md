@@ -7,12 +7,14 @@ A digital closet that helps you decide what to wear. See [docs/PLAN.md](docs/PLA
 | `apps/mobile`     | Android app (Expo development build) |
 | `apps/api`        | Fastify API                          |
 | `packages/shared` | Zod schemas and types used by both   |
+| `supabase`        | Local Supabase settings, migrations  |
 | `tools/eslint`    | Local lint rules                     |
 
 ## Requirements
 
 - [Node.js](https://nodejs.org) 24 or newer
 - pnpm, through Corepack: `corepack enable`
+- [Docker](https://docs.docker.com/get-started/get-docker/), running, for the local database and the tests
 
 To build and run the Android app you also need:
 
@@ -27,6 +29,25 @@ git clone https://github.com/tasos14/wardrobe-app.git
 cd wardrobe-app
 pnpm install
 ```
+
+## Run the database
+
+```sh
+pnpm db:start
+```
+
+This starts Supabase in Docker and, on a new database, applies every migration. The first start downloads the images. Supabase Studio is at `http://127.0.0.1:54323`.
+
+| Command           | Effect                                                    |
+| ----------------- | --------------------------------------------------------- |
+| `pnpm db:migrate` | Apply new migrations from `supabase/migrations`           |
+| `pnpm db:seed`    | Create `test@example.com` with sample clothes and outfits |
+| `pnpm db:reset`   | Delete all local data and apply the migrations again      |
+| `pnpm db:stop`    | Stop Supabase and keep the data                           |
+
+The seed script runs only against a local Supabase, and does nothing if the test user already has clothes. Emails sent locally, including sign-in codes, appear at `http://127.0.0.1:54324`.
+
+Every table has row-level security with no policies, so the public key cannot read or write them. A new table needs `enable row level security` in its migration.
 
 ## Run the API
 
@@ -62,6 +83,8 @@ pnpm test
 ```
 
 `pnpm check` runs type checks, lint and the format check. `pnpm format` fixes formatting.
+
+`pnpm test` needs Docker. It starts Supabase if it is not running, applies new migrations, leaves it running, and removes the test users it creates.
 
 ## No code comments
 

@@ -19,5 +19,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Apply migrations to a fresh database
+        run: pnpm db:start
       - run: pnpm check
       - run: pnpm test
