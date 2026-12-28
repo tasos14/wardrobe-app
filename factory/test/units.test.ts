@@ -138,7 +138,6 @@ test("times are easy to read", () => {
 
 test("a run saved before metrics existed keeps its total cost", () => {
   const paths = pathsFor(mkdtempSync(join(tmpdir(), "factory-state-")), { ...config, workDir: "work" }, 1);
-  const { jobs: _, ...old } = newState(1, false, "s");
-  saveState(paths, { ...old, costUsd: 1.09 } as never);
+  saveState(paths, { ...newState(1, false, "s"), jobs: undefined, costUsd: 1.09 } as never);
   assert.deepEqual(readState(paths)?.jobs.map((job) => [job.step, job.costUsd, job.seconds]), [["Earlier jobs", 1.09, null]]);
 });

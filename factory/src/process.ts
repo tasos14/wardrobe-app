@@ -27,8 +27,10 @@ export function gateEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.Process
 }
 
 export function hostEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  const { GITHUB_TOKEN, GH_TOKEN, ...rest } = source;
-  return rest;
+  const env = { ...source };
+  delete env.GITHUB_TOKEN;
+  delete env.GH_TOKEN;
+  return env;
 }
 
 export function capture(bin: string, args: string[], cwd: string, input?: string): CommandResult & { errors: string } {
