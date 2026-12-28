@@ -1,0 +1,28 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "wardrobe",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public"],
+    "max_rows": 1000,
+  },
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "seed": { "enabled": false },
+  },
+  "realtime": { "enabled": false },
+  "studio": { "enabled": true, "port": 54323 },
+  "local_smtp": { "enabled": true, "port": 54324 },
+  "storage": { "enabled": true, "file_size_limit": "50MiB" },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:3000",
+    "enable_signup": true,
+    "email": { "enabled": true, "enable_confirmations": false, "otp_length": 6 },
+  },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+}
