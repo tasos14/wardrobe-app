@@ -1,4 +1,5 @@
 import { calendarDateSchema, type ListItemsQuery } from '@wardrobe/shared';
+import { sql, type Column } from 'drizzle-orm';
 import { z } from 'zod';
 import { validationFailed } from '../errors';
 
@@ -19,6 +20,9 @@ const cursorSchema = z.discriminatedUnion('sort', [
 export type Cursor = z.infer<typeof cursorSchema>;
 
 export type CursorFor<Sort extends Cursor['sort']> = Extract<Cursor, { sort: Sort }>;
+
+export const createdAtKeyOf = (createdAt: Column) =>
+  sql<string>`to_char(${createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
 export const encodeCursor = (cursor: Cursor) =>
   Buffer.from(JSON.stringify(cursor)).toString('base64url');

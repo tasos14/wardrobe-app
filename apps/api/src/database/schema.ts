@@ -43,6 +43,22 @@ export const items = pgTable('items', {
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
 
+export const outfits = pgTable('outfits', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  userId: uuid('user_id').notNull(),
+  name: text('name'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const outfitItems = pgTable('outfit_items', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull(),
+  outfitId: uuid('outfit_id').notNull(),
+  itemId: uuid('item_id').notNull(),
+});
+
 export const wearLogs = pgTable('wear_logs', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull(),

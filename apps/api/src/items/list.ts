@@ -2,11 +2,11 @@ import type { ItemList, ListItemsQuery } from '@wardrobe/shared';
 import { and, arrayContains, eq, getTableColumns, ilike, isNull, max, or, sql } from 'drizzle-orm';
 import type { Database } from '../database/connection';
 import { items, wearLogItems, wearLogs } from '../database/schema';
-import { decodeCursor, encodeCursor } from './cursor';
+import { createdAtKeyOf, decodeCursor, encodeCursor } from './cursor';
 import type { PhotoStore } from '../photos/store';
 import { toItems } from './item';
 
-const createdAtKey = sql<string>`to_char(${items.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+const createdAtKey = createdAtKeyOf(items.createdAt);
 
 const containing = (search: string) => `%${search.replace(/[\\%_]/g, '\\$&')}%`;
 
