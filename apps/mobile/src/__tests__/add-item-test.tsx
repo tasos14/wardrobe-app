@@ -243,14 +243,47 @@ describe('adding clothes', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(screen.getByLabelText('Original photo')).toBeTruthy();
     expect(radio('Top')).toBeChecked();
+    expect(radio('Top')).not.toBeDisabled();
     expect(checkbox('Sport')).toBeChecked();
     expect(screen.getByLabelText('Brand').props.value).toBe('Acme');
+    expect(screen.getByLabelText('Brand').props.editable).not.toBe(false);
 
     server.on('/v1/items', () => created(item()));
     await press('Save and add another');
 
     expect(await screen.findByText('Saved. Add the next item.')).toBeTruthy();
     expect(uploads).toHaveLength(2);
+  });
+
+  it('locks every field while a save is running', async () => {
+    await openScreen();
+    await choosePhoto();
+    await choose('Top');
+    await press('Optional details');
+    await press('Save and add another');
+
+    await choose('Shoes');
+    await choose('Black');
+    await choose('Warm');
+    await toggle('Sport');
+    await type('Brand', 'Late');
+    await type('Price', '5');
+    await type('Purchase date (YYYY-MM-DD)', '2026-01-01');
+    await type('Notes', 'Late');
+
+    expect(radio('Top')).toBeChecked();
+    expect(radio('Top')).toBeDisabled();
+    expect(radio('Green')).toBeChecked();
+    expect(radio('Light')).toBeChecked();
+    expect(checkbox('Sport')).not.toBeChecked();
+    expect(checkbox('Sport')).toBeDisabled();
+    for (const label of ['Brand', 'Price', 'Purchase date (YYYY-MM-DD)', 'Notes']) {
+      expect(screen.getByLabelText(label).props.value).toBe('');
+      expect(screen.getByLabelText(label).props.editable).toBe(false);
+    }
+    await finishUploads(2);
+    expect(await screen.findByText('Saved. Add the next item.')).toBeTruthy();
+    expect(radio('Top')).not.toBeDisabled();
   });
 
   it('uploads the photo again when the server no longer has it', async () => {

@@ -8,6 +8,7 @@ interface ChoiceGroupProps<Value extends string> {
   nameOf: (value: Value) => string;
   onPress: (value: Value) => void;
   multiple?: boolean;
+  disabled?: boolean;
   swatchOf?: (value: Value) => string | undefined;
 }
 
@@ -18,6 +19,7 @@ export function ChoiceGroup<Value extends string>({
   nameOf,
   onPress,
   multiple = false,
+  disabled = false,
   swatchOf,
 }: ChoiceGroupProps<Value>) {
   const colors = useThemeColors();
@@ -39,12 +41,14 @@ export function ChoiceGroup<Value extends string>({
               key={value}
               accessibilityRole={multiple ? 'checkbox' : 'radio'}
               accessibilityLabel={nameOf(value)}
-              accessibilityState={{ checked }}
+              accessibilityState={{ checked, disabled }}
+              disabled={disabled}
               onPress={() => onPress(value)}
               style={[
                 styles.choice,
                 { borderColor: checked ? colors.primary : colors.border },
                 checked && { backgroundColor: colors.surface },
+                disabled && styles.disabled,
               ]}
             >
               {swatch && (
@@ -77,5 +81,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderRadius: 8,
   },
+  disabled: { opacity: 0.6 },
   swatch: { width: 16, height: 16, borderRadius: 8, borderWidth: 1 },
 });

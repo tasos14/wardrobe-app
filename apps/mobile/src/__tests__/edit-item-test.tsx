@@ -126,6 +126,22 @@ describe('editing clothes', () => {
     });
   });
 
+  it('locks the fields while a save is running', async () => {
+    await openItem();
+    await press('Optional details');
+    await press('Choose photo');
+    await screen.findByLabelText('Original photo');
+    await press('Save changes');
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Shoes' }));
+    await type('Notes', 'Late');
+
+    expect(screen.getByRole('radio', { name: 'Top' })).toBeChecked();
+    expect(screen.getByLabelText('Notes').props.value).toBe('Dry clean');
+    await act(async () => uploads[0]!.succeed());
+    expect(changes()[0]!.body).toMatchObject({ category: 'top', notes: 'Dry clean' });
+  });
+
   it('keeps the edits when saving fails', async () => {
     await openItem();
     await press('Optional details');

@@ -35,16 +35,18 @@ const toggled = (occasions: Occasion[], occasion: Occasion) =>
 interface ItemFieldsProps {
   draft: Draft;
   color: Color | null;
+  locked: boolean;
   onChange: (change: Partial<Draft>) => void;
 }
 
-export function ItemFields({ draft, color, onChange }: ItemFieldsProps) {
+export function ItemFields({ draft, color, locked, onChange }: ItemFieldsProps) {
   const warmth = warmthOf(draft);
   const occasions = occasionsOf(draft);
 
   return (
     <>
       <ChoiceGroup
+        disabled={locked}
         label={t('categoryLabel')}
         values={categorySchema.options}
         selected={draft.category ? [draft.category] : []}
@@ -52,6 +54,7 @@ export function ItemFields({ draft, color, onChange }: ItemFieldsProps) {
         onPress={(category) => onChange({ category })}
       />
       <ChoiceGroup
+        disabled={locked}
         label={t('colorLabel')}
         values={colorSchema.options}
         selected={color ? [color] : []}
@@ -61,6 +64,7 @@ export function ItemFields({ draft, color, onChange }: ItemFieldsProps) {
       />
       {!draft.color && color && <Body>{t('suggestedFromPhoto')}</Body>}
       <ChoiceGroup
+        disabled={locked}
         label={t('warmthLabel')}
         values={warmthSchema.options}
         selected={warmth ? [warmth] : []}
@@ -69,6 +73,7 @@ export function ItemFields({ draft, color, onChange }: ItemFieldsProps) {
       />
       <ChoiceGroup
         multiple
+        disabled={locked}
         label={t('occasionsLabel')}
         values={occasionSchema.options}
         selected={occasions}
@@ -84,25 +89,28 @@ interface OptionalFieldsProps extends Omit<ItemFieldsProps, 'color'> {
   onToggle: () => void;
 }
 
-export function OptionalFields({ draft, onChange, open, onToggle }: OptionalFieldsProps) {
+export function OptionalFields({ draft, locked, onChange, open, onToggle }: OptionalFieldsProps) {
   return (
     <>
       <Button variant="link" label={t('optionalDetails')} expanded={open} onPress={onToggle} />
       {open && (
         <>
           <TextField
+            editable={!locked}
             label={t('brandLabel')}
             value={draft.brand}
             onChangeText={(brand) => onChange({ brand })}
             maxLength={100}
           />
           <TextField
+            editable={!locked}
             label={t('priceLabel')}
             value={draft.price}
             onChangeText={(price) => onChange({ price })}
             keyboardType="decimal-pad"
           />
           <TextField
+            editable={!locked}
             label={t('purchaseDateLabel')}
             value={draft.purchaseDate}
             onChangeText={(purchaseDate) => onChange({ purchaseDate })}
@@ -110,6 +118,7 @@ export function OptionalFields({ draft, onChange, open, onToggle }: OptionalFiel
             maxLength={10}
           />
           <TextField
+            editable={!locked}
             label={t('notesLabel')}
             value={draft.notes}
             onChangeText={(notes) => onChange({ notes })}

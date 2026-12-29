@@ -149,9 +149,10 @@ export function ItemForm({ item, notice, actions, save, children }: ItemFormProp
           onPick={pick}
           onChoose={setUseOriginal}
         />
-        <ItemFields draft={draft} color={color} onChange={change} />
+        <ItemFields draft={draft} color={color} locked={saving} onChange={change} />
         <OptionalFields
           draft={draft}
+          locked={saving}
           onChange={change}
           open={detailsOpen}
           onToggle={() => setDetailsOpen(!detailsOpen)}
