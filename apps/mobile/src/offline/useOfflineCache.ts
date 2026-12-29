@@ -7,7 +7,7 @@ import { createPersister, removeSavedData } from './persister';
 
 const isWorthSaving = ({ queryKey: [scope, kind, filters], state }: Query) => {
   if (state.data === undefined) return false;
-  if (scope === 'outfits') return true;
+  if (scope === 'outfits' || scope === 'wear-logs') return true;
   if (scope !== 'items') return false;
   return kind === 'detail' || Object.keys(filters as object).length === 0;
 };

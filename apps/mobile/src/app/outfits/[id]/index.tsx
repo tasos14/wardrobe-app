@@ -5,6 +5,7 @@ import { Alert, ScrollView, StyleSheet } from 'react-native';
 import { Button } from '../../../components/Button';
 import { LoadedOutfit } from '../../../components/LoadedOutfit';
 import { PieceRow } from '../../../components/PieceRow';
+import { WearToday } from '../../../components/WearToday';
 import { Body, ErrorMessage, Title } from '../../../components/Text';
 import { t } from '../../../i18n';
 import { nameOf } from '../../../items/details';
@@ -86,6 +87,7 @@ function Details({ outfit }: { outfit: Outfit }) {
         <PieceRow key={piece.id} piece={piece} />
       ))}
       {outfit.incomplete && <Repairs outfit={outfit} />}
+      {!outfit.incomplete && !outfit.deletedAt && <WearToday outfit={outfit} />}
       {failed && <ErrorMessage message={t('errorDeleteOutfit')} />}
       <Button label={t('editOutfit')} disabled={deleting} onPress={() => edit(outfit.id)} />
       <Button variant="link" label={t('duplicate')} disabled={deleting} onPress={duplicate} />

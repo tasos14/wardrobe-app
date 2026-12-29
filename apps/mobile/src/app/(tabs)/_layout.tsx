@@ -2,11 +2,17 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { t, type TranslationKey } from '../../i18n';
 import { minimumTouchSize, useThemeColors } from '../../theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
+
+interface HeaderButtonProps {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+}
 
 const tabs: { name: string; title: TranslationKey; icon: IconName }[] = [
   { name: 'index', title: 'tabToday', icon: 'today-outline' },
@@ -15,24 +21,41 @@ const tabs: { name: string; title: TranslationKey; icon: IconName }[] = [
   { name: 'insights', title: 'tabInsights', icon: 'stats-chart-outline' },
 ];
 
-function SettingsButton() {
+function HeaderButton({ label, icon, onPress }: HeaderButtonProps) {
   const colors = useThemeColors();
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('settings')}
-      onPress={() => router.push('/settings')}
-      style={styles.settings}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={styles.button}
     >
-      <Ionicons name="settings-outline" size={24} color={colors.text} />
+      <Ionicons name={icon} size={24} color={colors.text} />
     </Pressable>
+  );
+}
+
+function HeaderButtons() {
+  return (
+    <View style={styles.buttons}>
+      <HeaderButton
+        label={t('history')}
+        icon="time-outline"
+        onPress={() => router.push('/history')}
+      />
+      <HeaderButton
+        label={t('settings')}
+        icon="settings-outline"
+        onPress={() => router.push('/settings')}
+      />
+    </View>
   );
 }
 
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{ headerRight: () => <SettingsButton /> }}>
+    <Tabs screenOptions={{ headerRight: () => <HeaderButtons /> }}>
       {tabs.map(({ name, title, icon }) => (
         <Tabs.Screen
           key={name}
@@ -50,10 +73,10 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  settings: {
+  buttons: { flexDirection: 'row', marginRight: 4 },
+  button: {
     width: minimumTouchSize,
     height: minimumTouchSize,
-    marginRight: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },

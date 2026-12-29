@@ -73,6 +73,7 @@ export const useItemChanges = () => {
   const refreshList = () => {
     void client.invalidateQueries({ queryKey: listKey });
     void client.invalidateQueries({ queryKey: ['outfits'] });
+    void client.invalidateQueries({ queryKey: ['wear-logs'] });
   };
 
   const keep = (item: Item) => {

@@ -38,6 +38,9 @@ function Screens() {
         <Stack.Screen name="add-item" options={{ title: t('addItem') }} />
         <Stack.Screen name="items/[id]/index" options={{ title: t('itemDetails') }} />
         <Stack.Screen name="items/[id]/edit" options={{ title: t('editItem') }} />
+        <Stack.Screen name="history/index" options={{ title: t('history') }} />
+        <Stack.Screen name="history/new" options={{ title: t('logClothes') }} />
+        <Stack.Screen name="history/[id]/edit" options={{ title: t('editEntry') }} />
         <Stack.Screen name="outfits/new" options={{ title: t('newOutfit') }} />
         <Stack.Screen name="outfits/[id]/index" options={{ title: t('outfitDetails') }} />
         <Stack.Screen name="outfits/[id]/edit" options={{ title: t('editOutfit') }} />

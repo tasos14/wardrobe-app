@@ -140,6 +140,46 @@ Filters combine. `least_recently_worn` puts items never worn first, then orders 
 
 The list is newest first and takes `limit` and `cursor` as items do. `occasion` keeps the outfits in which every item except accessories suits that occasion.
 
+## Wear logs
+
+| Endpoint                   | Success                                       |
+| -------------------------- | --------------------------------------------- |
+| `GET /v1/wear-logs`        | 200, `{ "wearLogs": [], "nextCursor": null }` |
+| `POST /v1/wear-logs`       | 201, the new entry                            |
+| `PATCH /v1/wear-logs/:id`  | 200, the changed entry                        |
+| `DELETE /v1/wear-logs/:id` | 204, no body                                  |
+
+```json
+{
+  "id": "3c2b0c9e-4a53-4f0e-9a43-6f6f0b7a2d33",
+  "wornOn": "2026-03-04",
+  "source": "outfit",
+  "outfitId": "0b3d9a52-8f8e-4d55-9f57-1f0f4f2b9c10",
+  "items": [],
+  "createdAt": "2026-03-04T18:30:00.000Z"
+}
+```
+
+`items` holds whole items, deleted ones included, ordered as in outfits. An entry keeps its own list of items, so editing or deleting an outfit or deleting an item does not change it. Several entries can share a date, and an item still counts as worn once on that date.
+
+`POST` needs `source`, `wornOn` and `utcOffsetMinutes`, and one of:
+
+| `source`     | Also needs | The entry records                             |
+| ------------ | ---------- | --------------------------------------------- |
+| `outfit`     | `outfitId` | The outfit's items as they are now            |
+| `manual`     | `itemIds`  | Those items, which need not be a valid outfit |
+| `suggestion` | `itemIds`  | Those items                                   |
+
+The outfit must be the user's own, not deleted and not incomplete. `itemIds` holds from 1 to 100 different items of the user that are not deleted.
+
+`wornOn` is the calendar date where the user is. `utcOffsetMinutes` is how far that place is ahead of UTC, from -720 to 840, such as `120` for UTC+2. A `wornOn` later than today there fails with `validation_failed`.
+
+`PATCH` accepts `wornOn`, `itemIds` or both. `wornOn` needs `utcOffsetMinutes`. `itemIds` replaces the items. It can keep a deleted item that the entry already has, but cannot add one. An entry whose items change becomes `manual` and loses its `outfitId`.
+
+`DELETE` removes the entry permanently.
+
+The list is ordered by `wornOn`, newest first, then by when the entry was made, and takes `limit` and `cursor` as items do.
+
 ## Errors
 
 ```json
