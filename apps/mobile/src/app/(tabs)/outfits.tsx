@@ -7,6 +7,7 @@ import { LoadingState } from '../../components/LoadingState';
 import { NextPage } from '../../components/NextPage';
 import { OutfitTile } from '../../components/OutfitTile';
 import { SavedNotice } from '../../components/SavedNotice';
+import { WearToday } from '../../components/WearToday';
 import { t } from '../../i18n';
 import { useLoadMore } from '../../items/useLoadMore';
 import { useOutfits } from '../../outfits/queries';
@@ -48,7 +49,12 @@ export default function OutfitsScreen() {
         accessibilityLabel={t('outfitList')}
         data={found}
         keyExtractor={({ id }) => id}
-        renderItem={({ item }) => <OutfitTile outfit={item} onPress={openOutfit} />}
+        renderItem={({ item }) => (
+          <View style={styles.outfit}>
+            <OutfitTile outfit={item} onPress={openOutfit} />
+            {!item.incomplete && <WearToday outfit={item} />}
+          </View>
+        )}
         contentContainerStyle={styles.list}
         onEndReached={loadMore}
         onEndReachedThreshold={1}
@@ -64,5 +70,6 @@ export default function OutfitsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { gap: spacing.small, padding: spacing.small },
+  outfit: { gap: spacing.small },
   footer: { padding: spacing.medium },
 });

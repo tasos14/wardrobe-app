@@ -5,3 +5,4 @@ export * from './auth';
 export * from './items';
 export * from './uploads';
 export * from './outfits';
+export * from './wearLogs';

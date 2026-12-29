@@ -29,7 +29,7 @@ export const isOutfitIncomplete = (pieces: (Piece & Pick<Item, 'deletedAt'>)[]) 
 
 const mostItems = 100;
 
-const itemIdsSchema = z
+export const itemIdsSchema = z
   .array(z.uuid().transform((id) => id.toLowerCase()))
   .min(1)
   .max(mostItems)

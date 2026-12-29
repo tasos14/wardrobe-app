@@ -1,4 +1,4 @@
-import type { Item } from '@wardrobe/shared';
+import type { Item, WearSource } from '@wardrobe/shared';
 import {
   date,
   doublePrecision,
@@ -61,8 +61,11 @@ export const outfitItems = pgTable('outfit_items', {
 
 export const wearLogs = pgTable('wear_logs', {
   id: uuid('id').primaryKey().defaultRandom(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   userId: uuid('user_id').notNull(),
   wornOn: date('worn_on').notNull(),
+  outfitId: uuid('outfit_id'),
+  source: text('source').$type<WearSource>().notNull(),
 });
 
 export const wearLogItems = pgTable('wear_log_items', {

@@ -1,4 +1,4 @@
-import { calendarDateSchema, type ListItemsQuery } from '@wardrobe/shared';
+import { calendarDateSchema } from '@wardrobe/shared';
 import { sql, type Column } from 'drizzle-orm';
 import { z } from 'zod';
 import { validationFailed } from '../errors';
@@ -15,6 +15,7 @@ const cursorSchema = z.discriminatedUnion('sort', [
     lastWorn: z.union([z.literal('-infinity'), calendarDateSchema]),
     ...position,
   }),
+  z.object({ sort: z.literal('worn'), wornOn: calendarDateSchema, ...position }),
 ]);
 
 export type Cursor = z.infer<typeof cursorSchema>;
@@ -35,7 +36,7 @@ const parseJson = (text: string): unknown => {
   }
 };
 
-export const decodeCursor = <Sort extends ListItemsQuery['sort']>(
+export const decodeCursor = <Sort extends Cursor['sort']>(
   sort: Sort,
   encoded: string | undefined,
 ): CursorFor<Sort> | undefined => {

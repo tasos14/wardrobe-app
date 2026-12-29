@@ -6,12 +6,16 @@ import {
   outfitListSchema,
   outfitSchema,
   uploadSchema,
+  wearLogListSchema,
+  wearLogSchema,
   type ItemFilters,
   type ItemUpdate,
   type NewItem,
   type NewOutfit,
+  type NewWearLog,
   type OutfitUpdate,
   type PhotoContentType,
+  type WearLogUpdate,
 } from '@wardrobe/shared';
 import { apiUrl } from './config';
 
@@ -106,4 +110,24 @@ export const updateOutfit = async (accessToken: string, id: string, update: Outf
 
 export const deleteOutfit = async (accessToken: string, id: string) => {
   await request(accessToken, `/outfits/${id}`, 'DELETE');
+};
+
+export const listWearLogs = async (accessToken: string, cursor: string | null) => {
+  const query = cursor ? `?${new URLSearchParams({ cursor }).toString()}` : '';
+  const response = await request(accessToken, `/wear-logs${query}`);
+  return wearLogListSchema.parse(await response.json());
+};
+
+export const createWearLog = async (accessToken: string, wearLog: NewWearLog) => {
+  const response = await request(accessToken, '/wear-logs', 'POST', wearLog);
+  return wearLogSchema.parse(await response.json());
+};
+
+export const updateWearLog = async (accessToken: string, id: string, update: WearLogUpdate) => {
+  const response = await request(accessToken, `/wear-logs/${id}`, 'PATCH', update);
+  return wearLogSchema.parse(await response.json());
+};
+
+export const deleteWearLog = async (accessToken: string, id: string) => {
+  await request(accessToken, `/wear-logs/${id}`, 'DELETE');
 };

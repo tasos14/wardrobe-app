@@ -18,6 +18,7 @@ import { uploadRoutes } from './photos/routes';
 import { createPhotoStore } from './photos/store';
 import { ensureProfile } from './profile/repository';
 import { profileRoutes } from './profile/routes';
+import { wearLogRoutes } from './wear-logs/routes';
 
 export interface AppOptions {
   supabaseUrl: string;
@@ -73,6 +74,7 @@ export const buildApp = (options: AppOptions) => {
         profileRoutes(v1, database);
         itemRoutes(v1, database, photoStore);
         outfitRoutes(v1, database, photoStore);
+        wearLogRoutes(v1, database, photoStore);
         uploadRoutes(v1, photoStore);
         for (const routes of options.routes ?? []) v1.register(routes);
         done();

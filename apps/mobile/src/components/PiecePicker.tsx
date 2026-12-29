@@ -13,13 +13,14 @@ import { EmptyState } from './EmptyState';
 import { Title } from './Text';
 
 interface PiecePickerProps {
-  category: Category;
+  category?: Category;
   onPick: (item: Item) => void;
   onClose: () => void;
 }
 
 function CategoryCloset({ category, onPick, onClose }: PiecePickerProps) {
-  const filters = useClosetFilters({ category });
+  const filters = useClosetFilters(category ? { category } : {});
+  const title = category ? t(`slot.${category}`) : t('chooseItem');
   const items = useItems(filters.applied);
   const filtered = Object.keys(filters.active).length > 0;
   const found = items.data?.pages.flatMap((page) => page.items) ?? [];
@@ -39,15 +40,15 @@ function CategoryCloset({ category, onPick, onClose }: PiecePickerProps) {
   if (isEmptyCategory)
     return (
       <EmptyState
-        title={t(`slot.${category}`)}
-        description={t('categoryEmpty')}
+        title={title}
+        description={t(category ? 'categoryEmpty' : 'closetEmptyDescription')}
         action={{ label: t('addItem'), onPress: addItem }}
       />
     );
 
   return (
     <>
-      <Title>{t(`slot.${category}`)}</Title>
+      <Title>{title}</Title>
       <ClosetControls filters={filters} />
       <View style={styles.results}>
         <ClosetResults items={items} filtered={filtered} onPress={pick} />

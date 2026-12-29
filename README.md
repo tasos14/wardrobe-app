@@ -127,7 +127,9 @@ Sign in with any email address and [read the code](#read-local-emails). Settings
 
 "New outfit", on the Outfits tab, puts together a top and bottom or a one-piece, shoes, outer layers and accessories. Each slot opens the closet at that category. Tap a saved outfit to edit, duplicate or delete it. An outfit with a deleted or missing piece is marked "Incomplete" and offers to replace it.
 
-The app keeps the clothes and outfits it has loaded, and their photos, on the phone, so they can be viewed without a connection. Search, filters and saving need one. Signing out removes them all.
+"Wear today", under a saved outfit, logs it in one tap and offers to undo. "History", in the header, shows what was worn day by day. "Log clothes" there records any items for today or an earlier date, and each entry can be edited or deleted.
+
+The app keeps the clothes, outfits and history it has loaded, and their photos, on the phone, so they can be viewed without a connection. Search, filters and saving need one. Signing out removes them all.
 
 In a development build, Settings also has "Test background removal", which shows a photo beside its cutout. Use a real phone with Google Play services: the model is downloaded on first use. See [docs/decisions/background-removal.md](docs/decisions/background-removal.md).
 
