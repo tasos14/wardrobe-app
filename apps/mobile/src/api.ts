@@ -1,17 +1,70 @@
-import { healthResponseSchema, uploadSchema, type PhotoContentType } from '@wardrobe/shared';
+import {
+  errorResponseSchema,
+  healthResponseSchema,
+  itemListSchema,
+  itemSchema,
+  uploadSchema,
+  type ItemUpdate,
+  type NewItem,
+  type PhotoContentType,
+} from '@wardrobe/shared';
 import { apiUrl } from './config';
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly fields: Record<string, string> = {},
+  ) {
+    super(`Request refused: ${status}`);
+  }
+}
 
 export const checkServer = async () => {
   const response = await fetch(`${apiUrl()}/health`);
   return healthResponseSchema.parse(await response.json());
 };
 
-export const createUpload = async (accessToken: string, contentType: PhotoContentType) => {
-  const response = await fetch(`${apiUrl()}/v1/uploads`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ contentType }),
+const fieldsIn = async (response: Response) =>
+  errorResponseSchema.safeParse(await response.json().catch(() => null)).data?.error.fields;
+
+const request = async (accessToken: string, path: string, method = 'GET', body?: unknown) => {
+  const response = await fetch(`${apiUrl()}/v1${path}`, {
+    method,
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+      ...(body !== undefined && { 'content-type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!response.ok) throw new Error(`Upload link refused: ${response.status}`);
+  if (!response.ok) throw new ApiError(response.status, await fieldsIn(response));
+  return response;
+};
+
+export const createUpload = async (accessToken: string, contentType: PhotoContentType) => {
+  const response = await request(accessToken, '/uploads', 'POST', { contentType });
   return uploadSchema.parse(await response.json());
+};
+
+export const listItems = async (accessToken: string) => {
+  const response = await request(accessToken, '/items?limit=100');
+  return itemListSchema.parse(await response.json()).items;
+};
+
+export const getItem = async (accessToken: string, id: string) => {
+  const response = await request(accessToken, `/items/${id}`);
+  return itemSchema.parse(await response.json());
+};
+
+export const createItem = async (accessToken: string, item: NewItem) => {
+  const response = await request(accessToken, '/items', 'POST', item);
+  return itemSchema.parse(await response.json());
+};
+
+export const updateItem = async (accessToken: string, id: string, update: ItemUpdate) => {
+  const response = await request(accessToken, `/items/${id}`, 'PATCH', update);
+  return itemSchema.parse(await response.json());
+};
+
+export const deleteItem = async (accessToken: string, id: string) => {
+  await request(accessToken, `/items/${id}`, 'DELETE');
 };

@@ -3,7 +3,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Image, Linking } from 'react-native';
 import { press, resetApp, signIn, startApp } from '../testing/app';
-import { fakeServer, ok } from '../testing/server';
+import { item } from '../testing/items';
+import { created, fakeServer, ok } from '../testing/server';
 import { fakeUploads, type FakeUpload } from '../testing/uploads';
 
 jest.mock('@six33/react-native-bg-removal', () => ({ removeBackground: jest.fn() }));
@@ -49,11 +50,23 @@ const openScreen = async () => {
       expiresAt: '2026-12-29T12:00:00.000Z',
     });
   });
+  server.on('/v1/items', ({ method }) =>
+    method === 'POST' ? created(item()) : ok({ items: [], nextCursor: null }),
+  );
   await startApp();
   await signIn();
   await fireEvent.press(screen.getByRole('button', { name: /^Closet, tab/ }));
-  await press('Add photo');
+  await screen.findByRole('button', { name: 'Add item' });
+  await press('Add item');
 };
+
+const save = async () => {
+  await fireEvent.press(screen.getByRole('radio', { name: 'Top' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Navy' }));
+  await press('Save and add another');
+};
+
+const saved = () => screen.findByText('Saved. Add the next item.');
 
 const lastUpload = async (count: number) => {
   await act(async () => {});
@@ -133,7 +146,7 @@ describe('adding a photo', () => {
     await press('Choose photo');
     await screen.findByLabelText('Cutout');
 
-    await press('Use photo');
+    await save();
     const original = await lastUpload(1);
     expect(original.method).toBe('PUT');
     expect(original.url).toBe(
@@ -145,7 +158,7 @@ describe('adding a photo', () => {
     await finish(original);
     await finish(await lastUpload(2));
 
-    expect(await screen.findByText('Photo uploaded')).toBeTruthy();
+    expect(await saved()).toBeTruthy();
     expect(contentTypes()).toEqual(['image/jpeg', 'image/webp']);
   });
 
@@ -155,10 +168,10 @@ describe('adding a photo', () => {
     await screen.findByLabelText('Cutout');
 
     await fireEvent.press(choice(/Original photo/));
-    await press('Use photo');
+    await save();
     await finish(await lastUpload(1));
 
-    expect(await screen.findByText('Photo uploaded')).toBeTruthy();
+    expect(await saved()).toBeTruthy();
     expect(contentTypes()).toEqual(['image/jpeg']);
   });
 
@@ -179,10 +192,10 @@ describe('adding a photo', () => {
     await press('Choose photo');
     expect(await screen.findByText('Removing background…')).toBeTruthy();
 
-    await press('Use original');
+    await save();
     await finish(await lastUpload(1));
 
-    expect(await screen.findByText('Photo uploaded')).toBeTruthy();
+    expect(await saved()).toBeTruthy();
     expect(contentTypes()).toEqual(['image/jpeg']);
   });
 
@@ -190,16 +203,16 @@ describe('adding a photo', () => {
     await openScreen();
     await press('Choose photo');
     await screen.findByLabelText('Cutout');
-    await press('Use photo');
+    await save();
     await finish(await lastUpload(1));
     const failed = await lastUpload(2);
 
     await act(async () => failed.drop());
     expect(await screen.findByRole('alert')).toHaveTextContent(/upload did not finish/);
-    await press('Try again');
+    await press('Save and add another');
     await finish(await lastUpload(3));
 
-    expect(await screen.findByText('Photo uploaded')).toBeTruthy();
+    expect(await saved()).toBeTruthy();
     expect(contentTypes()).toEqual(['image/jpeg', 'image/webp', 'image/webp']);
   });
 
@@ -207,13 +220,13 @@ describe('adding a photo', () => {
     await openScreen();
     await press('Choose photo');
     await screen.findByLabelText('Cutout');
-    await press('Use photo');
+    await save();
     const refused = await lastUpload(1);
     await act(async () => refused.reject(400));
     expect(await screen.findByRole('alert')).toHaveTextContent(/upload did not finish/);
 
     server.on('/v1/uploads', () => 'offline');
-    await press('Try again');
+    await press('Save and add another');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/upload did not finish/);
     expect(screen.getByLabelText('Original photo')).toBeTruthy();
@@ -236,10 +249,9 @@ describe('adding a photo', () => {
     await press('Choose photo');
     await screen.findByLabelText('Cutout');
     await fireEvent.press(choice(/Original photo/));
-    await press('Use photo');
+    await save();
     await finish(await lastUpload(1));
-
-    await press('Add another photo');
+    await saved();
 
     expect(screen.queryByLabelText('Original photo')).toBeNull();
     expect(screen.getByRole('button', { name: 'Take photo' })).toBeTruthy();

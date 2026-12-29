@@ -1,16 +1,13 @@
-import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { t } from '../i18n';
 import type { PhotoSource } from '../photos/pickPhoto';
-import { useCapture, type Capture } from '../photos/useCapture';
-import { useUpload, type UploadedPhotos } from '../photos/useUpload';
-import { spacing, useThemeColors } from '../theme';
+import type { Capture, useCapture } from '../photos/useCapture';
+import { spacing } from '../theme';
 import { Button } from './Button';
 import { PhotoChoice } from './PhotoChoice';
-import { Body, ErrorMessage, Title } from './Text';
-import { UploadProgress } from './UploadProgress';
+import { Body, ErrorMessage } from './Text';
 
-const readyCutout = ({ cutout }: Capture) => (cutout.status === 'ready' ? cutout.uri : null);
+export const readyCutout = ({ cutout }: Capture) => (cutout.status === 'ready' ? cutout.uri : null);
 
 interface PreviewProps {
   capture: Capture;
@@ -57,99 +54,51 @@ function Preview({ capture, useOriginal, locked, onChoose, onRetryCutout }: Prev
   );
 }
 
-export function PhotoCapture({ onUploaded }: { onUploaded?: (photos: UploadedPhotos) => void }) {
-  const colors = useThemeColors();
-  const { capture, error, preparing, start, retryCutout, clear } = useCapture();
-  const { state, upload, reset } = useUpload(onUploaded);
-  const [useOriginal, setUseOriginal] = useState(false);
-  const [submitted, setSubmitted] = useState<Capture | null>(null);
-  const uploading = state.status === 'uploading';
-  const shown = submitted ?? capture;
+interface PhotoCaptureProps {
+  camera: ReturnType<typeof useCapture>;
+  useOriginal: boolean;
+  locked: boolean;
+  onPick: (source: PhotoSource) => void;
+  onChoose: (useOriginal: boolean) => void;
+}
 
-  const forgetUpload = () => {
-    reset();
-    setSubmitted(null);
-    setUseOriginal(false);
-  };
-
-  const startOver = () => {
-    clear();
-    forgetUpload();
-  };
-
-  const pick = (source: PhotoSource) => void start(source, forgetUpload);
-
-  const send = (photos: Capture) =>
-    void upload({
-      originalUri: photos.originalUri,
-      cutoutUri: useOriginal ? null : readyCutout(photos),
-    });
-
-  const submit = (photos: Capture) => {
-    setSubmitted(photos);
-    send(photos);
-  };
+export function PhotoCapture({ camera, useOriginal, locked, onPick, onChoose }: PhotoCaptureProps) {
+  const { capture, error, preparing, retryCutout } = camera;
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.content}
-    >
-      {state.status === 'done' ? (
-        <>
-          <Title>{t('photoUploaded')}</Title>
-          <Button label={t('addAnotherPhoto')} onPress={startOver} />
-        </>
-      ) : (
-        <>
-          <Button
-            label={t('takePhoto')}
-            disabled={preparing || uploading}
-            onPress={() => pick('camera')}
-          />
-          <Button
-            label={t('choosePhoto')}
-            disabled={preparing || uploading}
-            onPress={() => pick('library')}
-          />
-          {preparing && <Body>{t('preparingPhoto')}</Body>}
-          {error && <ErrorMessage message={t(error)} />}
-          {error === 'errorCameraDenied' && (
-            <Button
-              variant="link"
-              label={t('openSettings')}
-              onPress={() => void Linking.openSettings()}
-            />
-          )}
-          {shown && (
-            <Preview
-              capture={shown}
-              useOriginal={useOriginal}
-              locked={submitted !== null}
-              onChoose={setUseOriginal}
-              onRetryCutout={retryCutout}
-            />
-          )}
-          {uploading && <UploadProgress fraction={state.fraction} />}
-          {state.status === 'failed' && (
-            <>
-              <ErrorMessage message={t('errorUpload')} />
-              <Button label={t('retry')} onPress={() => send(submitted!)} />
-            </>
-          )}
-          {capture && !submitted && (
-            <Button
-              label={t(readyCutout(capture) ? 'usePhoto' : 'useOriginal')}
-              onPress={() => submit(capture)}
-            />
-          )}
-        </>
+    <>
+      <Button
+        label={t('takePhoto')}
+        disabled={preparing || locked}
+        onPress={() => onPick('camera')}
+      />
+      <Button
+        label={t('choosePhoto')}
+        disabled={preparing || locked}
+        onPress={() => onPick('library')}
+      />
+      {preparing && <Body>{t('preparingPhoto')}</Body>}
+      {error && <ErrorMessage message={t(error)} />}
+      {error === 'errorCameraDenied' && (
+        <Button
+          variant="link"
+          label={t('openSettings')}
+          onPress={() => void Linking.openSettings()}
+        />
       )}
-    </ScrollView>
+      {capture && (
+        <Preview
+          capture={capture}
+          useOriginal={useOriginal}
+          locked={locked}
+          onChoose={onChoose}
+          onRetryCutout={retryCutout}
+        />
+      )}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.medium, padding: spacing.medium },
   row: { flexDirection: 'row', gap: spacing.small },
 });
