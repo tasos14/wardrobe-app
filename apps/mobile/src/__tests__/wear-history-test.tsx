@@ -67,7 +67,7 @@ const today = () => {
     .join('-');
 };
 
-const offset = () => -new Date().getTimezoneOffset();
+const offset = () => 0 - new Date().getTimezoneOffset();
 
 const saveButton = () => screen.getByRole('button', { name: 'Save' });
 
