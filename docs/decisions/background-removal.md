@@ -1,6 +1,6 @@
 # Background removal
 
-**Status: not decided.** The garment test below has not been run, and the Android app with the library has not been compiled or run on a device. `@six33/react-native-bg-removal` 1.3.4 is wired in as the candidate to test, not as the final choice.
+**Status: decided on 29 December 2026.** Version 1 uses `@six33/react-native-bg-removal` 1.3.4 for cutouts. See [Decision](#decision).
 
 ## Libraries compared
 
@@ -17,7 +17,7 @@ Checked on 28 December 2026 against the published npm packages and their Android
 
 The four subject libraries call the same Google model, `play-services-mlkit-subject-segmentation:16.0.0-beta1`, so cutout quality should be similar. They differ in how they prepare the photo and in upkeep.
 
-## Why this candidate
+## Why this library
 
 It is the only subject library found that has a stable version number, handles rotation, limits memory use and adds no further dependencies.
 
@@ -49,7 +49,9 @@ For issue 6: the cutout is a PNG trimmed to the subject, saved in the app's file
 
 ## Results
 
-Phone and Android version:
+Phone and Android version: OnePlus CPH2653, Android 16
+
+The project owner ran the test on this phone and reported that it passed: at least 14 of the 20 garments were Good or Usable. The rating, time and notes for each garment were not written down, so those columns are empty. The owner did not report on the empty surface, the gallery photo or aeroplane mode.
 
 | #   | Garment                 | Group     | Background | Quality | Time (ms) | Notes |
 | --- | ----------------------- | --------- | ---------- | ------- | --------- | ----- |
@@ -76,7 +78,6 @@ Phone and Android version:
 
 ## Decision
 
-To be filled in after the test. Count Good and Usable together:
+Keep `@six33/react-native-bg-removal` 1.3.4 and ship version 1 with cutouts. The rule set before the test was that 14 or more Good or Usable garments out of 20 (at least 70%) keeps the library, and fewer means shipping without cutouts.
 
-- 14 or more of 20 (at least 70%): name the library and set the status to decided.
-- Fewer than 14: recommend shipping version 1 without cutouts.
+Reconsider if cutouts often fail or feel slow in daily use, or if the library stops building with a new Expo version. Only `createCutout` would need to change.
