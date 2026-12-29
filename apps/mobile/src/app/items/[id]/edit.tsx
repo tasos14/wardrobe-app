@@ -1,15 +1,14 @@
 import type { Item } from '@wardrobe/shared';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { Button } from '../../components/Button';
-import { ErrorState } from '../../components/ErrorState';
-import { ItemForm } from '../../components/ItemForm';
-import { LoadingState } from '../../components/LoadingState';
-import { ErrorMessage } from '../../components/Text';
-import { t } from '../../i18n';
-import { useItem, useItemChanges } from '../../items/queries';
-import { useMounted } from '../../useMounted';
+import { Button } from '../../../components/Button';
+import { ItemForm } from '../../../components/ItemForm';
+import { LoadedItem } from '../../../components/LoadedItem';
+import { ErrorMessage } from '../../../components/Text';
+import { t } from '../../../i18n';
+import { useItemChanges } from '../../../items/queries';
+import { useMounted } from '../../../useMounted';
 
 function EditItem({ item }: { item: Item }) {
   const { update, remove } = useItemChanges();
@@ -22,7 +21,7 @@ function EditItem({ item }: { item: Item }) {
     setFailed(false);
     try {
       await remove(item.id);
-      if (mounted.current) router.back();
+      if (mounted.current) router.dismissTo('/closet');
     } catch {
       setFailed(true);
       setDeleting(false);
@@ -48,12 +47,6 @@ function EditItem({ item }: { item: Item }) {
   );
 }
 
-export default function ItemScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, isError, isFetching, refetch } = useItem(id);
-
-  if (data) return <EditItem key={data.id} item={data} />;
-  if (isError && !isFetching)
-    return <ErrorState message={t('errorLoadItem')} onRetry={() => void refetch()} />;
-  return <LoadingState />;
+export default function EditItemScreen() {
+  return <LoadedItem>{(item) => <EditItem key={item.id} item={item} />}</LoadedItem>;
 }

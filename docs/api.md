@@ -71,6 +71,8 @@ A file in the `photos` bucket that no item refers to, deleted items included, is
   "price": 19.99,
   "purchaseDate": "2026-02-28",
   "notes": null,
+  "timesWorn": 2,
+  "lastWorn": "2026-03-04",
   "createdAt": "2026-03-01T09:30:00.000Z",
   "updatedAt": "2026-03-01T09:30:00.000Z",
   "deletedAt": null
@@ -80,6 +82,8 @@ A file in the `photos` bucket that no item refers to, deleted items included, is
 `POST` needs `category`, `color`, `warmth`, `occasions` and `originalPhotoPath`. `PATCH` accepts any part of an item except `id` and the timestamps. `cutoutPhotoPath`, `brand`, `price`, `purchaseDate` and `notes` can be `null`, and blank `brand` or `notes` are stored as `null`. `brand` has up to 100 characters and `notes` up to 2000. `price` has at most two decimal places.
 
 A photo path must start with the signed-in user's ID and name a file that exists in the `photos` bucket. Otherwise the request fails with `validation_failed`, with the same message whether or not another user has that file.
+
+`timesWorn` is the number of calendar dates with a wear log that includes the item, and `lastWorn` is the latest of them, or `null`. Both are read only.
 
 `originalPhotoUrl` and `cutoutPhotoUrl` are signed links for showing the photos, the only way to read the private bucket. A link works for at most an hour and at least 30 minutes from the response that carries it. The API reuses a link for half an hour so the app can cache the image. A link is `null` when there is no photo, the file no longer exists or storage cannot sign it; the request still succeeds and the failure is logged.
 

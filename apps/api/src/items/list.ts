@@ -97,6 +97,7 @@ export const listItems = async (
 
   return {
     items: await toItems(
+      database,
       store,
       page.map(({ row }) => row),
     ),

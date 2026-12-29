@@ -1,19 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Item } from '@wardrobe/shared';
 import { useState, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
 import { ApiError, ConnectionError } from '../api';
 import { t, type TranslationKey } from '../i18n';
 import { draftOf, readDraft, type Draft, type ItemChanges } from '../items/draft';
 import type { PhotoSource } from '../photos/pickPhoto';
 import { suggestColor } from '../photos/suggestColor';
-import { onSupabase } from '../photos/uploadPhoto';
 import { useCapture, type Capture } from '../photos/useCapture';
 import { useUpload } from '../photos/useUpload';
 import { spacing, useThemeColors } from '../theme';
 import { useMounted } from '../useMounted';
 import { Button } from './Button';
 import { ItemFields, OptionalFields } from './ItemFields';
+import { ItemPhoto } from './ItemPhoto';
 import { PhotoCapture, readyCutout } from './PhotoCapture';
 import { Body, ErrorMessage } from './Text';
 import { UploadProgress } from './UploadProgress';
@@ -62,21 +62,6 @@ interface ItemFormProps {
   busy?: boolean;
   save: (changes: ItemChanges) => Promise<Item>;
   children?: ReactNode;
-}
-
-function CurrentPhoto({ item }: { item: Item }) {
-  const url = item.cutoutPhotoUrl ?? item.originalPhotoUrl;
-
-  if (!url) return null;
-  return (
-    <Image
-      accessible
-      accessibilityLabel={t('currentPhoto')}
-      source={{ uri: onSupabase(url) }}
-      resizeMode="contain"
-      style={styles.current}
-    />
-  );
 }
 
 export function ItemForm({ item, notice, actions, busy = false, save, children }: ItemFormProps) {
@@ -132,7 +117,9 @@ export function ItemForm({ item, notice, actions, busy = false, save, children }
         keyboardShouldPersistTaps="handled"
       >
         {notice && <Body accessibilityLiveRegion="polite">{t(notice)}</Body>}
-        {item && !capture && <CurrentPhoto item={item} />}
+        {item && !capture && (
+          <ItemPhoto item={item} label={t('currentPhoto')} style={styles.current} />
+        )}
         <PhotoCapture
           camera={camera}
           useOriginal={useOriginal}

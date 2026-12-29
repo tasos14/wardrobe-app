@@ -8,10 +8,11 @@ interface Reply {
 interface Request {
   path: string;
   method: string;
+  query: Record<string, string>;
   body: Record<string, unknown>;
 }
 
-type Handler = (request: Request) => Reply | 'offline';
+type Handler = (request: Request) => Reply | 'offline' | Promise<Reply>;
 
 export const user = {
   id: '6f6f5a3e-0000-4000-8000-000000000001',
@@ -52,14 +53,15 @@ export const fakeServer = () => {
   const requests: Request[] = [];
 
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-    const { pathname } = new URL(String(input));
+    const { pathname, searchParams } = new URL(String(input));
     const request = {
       path: pathname,
       method: init?.method ?? 'GET',
+      query: Object.fromEntries(searchParams),
       body: JSON.parse(String(init?.body ?? '{}')),
     };
     requests.push(request);
-    const reply = handlers[pathname]?.(request) ?? failure(404, 'not_found');
+    const reply = (await handlers[pathname]?.(request)) ?? failure(404, 'not_found');
     if (reply === 'offline') throw FetchError.createFromError(new Error('Unable to resolve host'));
     return new Response(reply.status === 204 ? null : JSON.stringify(reply.body), {
       status: reply.status,

@@ -1,5 +1,12 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Item, NewItem } from '@wardrobe/shared';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query';
+import type { Item, ItemFilters, ItemList, NewItem } from '@wardrobe/shared';
 import { createItem, deleteItem, getItem, listItems, updateItem, ApiError } from '../api';
 import { useAccessToken } from '../auth/useAccessToken';
 import type { ItemChanges } from './draft';
@@ -8,22 +15,53 @@ const listKey = ['items', 'list'];
 
 const detailKey = (id: string) => ['items', 'detail', id];
 
-export const useItems = () => {
-  const accessToken = useAccessToken();
+const filteredCacheMs = 5 * 60 * 1000;
 
-  return useQuery({
-    queryKey: listKey,
-    queryFn: async () => listItems(await accessToken()),
+const listedItem = (client: QueryClient, id: string) => {
+  for (const [key, data] of client.getQueriesData<InfiniteData<ItemList>>({ queryKey: listKey })) {
+    const item = data?.pages.flatMap((page) => page.items).find((listed) => listed.id === id);
+    if (item) return { item, updatedAt: client.getQueryState(key)?.dataUpdatedAt };
+  }
+  return undefined;
+};
+
+const removeFromLists = (client: QueryClient, id: string) =>
+  client.setQueriesData<InfiniteData<ItemList>>(
+    { queryKey: listKey },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          items: page.items.filter((item) => item.id !== id),
+        })),
+      },
+  );
+
+export const useItems = (filters: ItemFilters) => {
+  const accessToken = useAccessToken();
+  const filtered = Object.keys(filters).length > 0;
+
+  return useInfiniteQuery({
+    queryKey: [...listKey, filters],
+    queryFn: async ({ pageParam }) => listItems(await accessToken(), filters, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    placeholderData: keepPreviousData,
+    gcTime: filtered ? filteredCacheMs : Infinity,
     retry: false,
   });
 };
 
 export const useItem = (id: string) => {
   const accessToken = useAccessToken();
+  const client = useQueryClient();
 
   return useQuery({
     queryKey: detailKey(id),
     queryFn: async () => getItem(await accessToken(), id),
+    initialData: () => listedItem(client, id)?.item,
+    initialDataUpdatedAt: () => listedItem(client, id)?.updatedAt,
     retry: false,
   });
 };
@@ -51,6 +89,7 @@ export const useItemChanges = () => {
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 404)) throw error;
       }
+      removeFromLists(client, id);
       client.removeQueries({ queryKey: detailKey(id) });
       refreshList();
     },

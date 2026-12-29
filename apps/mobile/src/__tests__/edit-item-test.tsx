@@ -31,7 +31,12 @@ const openItem = async () => {
   await startApp();
   await signIn();
   await fireEvent.press(screen.getByRole('button', { name: /^Closet, tab/ }));
-  await fireEvent.press(await screen.findByRole('button', { name: 'Edit Top, Navy, Acme' }));
+  await openForEditing('Top, Navy, Acme');
+};
+
+const openForEditing = async (name: string) => {
+  await fireEvent.press(await screen.findByRole('button', { name }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Edit item' }));
   await screen.findByRole('button', { name: 'Save changes' });
 };
 
@@ -122,7 +127,9 @@ describe('editing clothes', () => {
       },
     ]);
     expect(uploads).toHaveLength(0);
-    expect(await screen.findByRole('button', { name: 'Edit Outer layer, Navy' })).toBeTruthy();
+    expect(await screen.findByLabelText('Category: Outer layer')).toBeTruthy();
+    await act(async () => router.back());
+    expect(await screen.findByRole('button', { name: 'Outer layer, Navy' })).toBeTruthy();
   });
 
   it('replaces the photo', async () => {
@@ -201,16 +208,15 @@ describe('editing clothes', () => {
     const finishDeletion = holdDeletion();
     await press('Delete item');
     await answer('Delete');
-    await act(async () => router.back());
-    await fireEvent.press(await screen.findByRole('button', { name: 'Edit Shoes, Navy' }));
-    await screen.findByRole('button', { name: 'Save changes' });
+    await act(async () => router.dismissTo('/closet'));
+    await openForEditing('Shoes, Navy');
     await press('Optional details');
     await type('Notes', 'Typed on other item');
 
     await finishDeletion();
 
     expect(deletions()).toHaveLength(1);
-    expect(screen).toHavePathname(`/items/${otherId}`);
+    expect(screen).toHavePathname(`/items/${otherId}/edit`);
     expect(screen.getByLabelText('Notes').props.value).toBe('Typed on other item');
   });
 
@@ -228,12 +234,11 @@ describe('editing clothes', () => {
     expect(screen).toHavePathname('/closet');
   });
 
-  it('offers a retry when the item cannot be loaded', async () => {
+  it('offers a retry when an item that was never loaded cannot be fetched', async () => {
     server.on(itemPath, () => 'offline');
     await startApp();
     await signIn();
-    await fireEvent.press(screen.getByRole('button', { name: /^Closet, tab/ }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Edit Top, Navy, Acme' }));
+    await act(async () => router.push(`/items/${itemId}/edit`));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load/);
     server.on(itemPath, () => ok(item()));
 

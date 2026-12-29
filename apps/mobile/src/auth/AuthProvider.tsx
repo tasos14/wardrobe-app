@@ -1,6 +1,6 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { queryClient } from '../queryClient';
+import { useOfflineCache } from '../offline/useOfflineCache';
 import { createAuthClient, sessionStorageKey, type AuthClient } from './client';
 import { secureStorage } from './secureStorage';
 
@@ -8,36 +8,52 @@ type AuthStatus = 'loading' | 'signedIn' | 'signedOut';
 
 const AuthContext = createContext<{ auth: AuthClient; status: AuthStatus } | null>(null);
 
-const hasStoredSession = async () => {
+interface AuthState {
+  status: AuthStatus;
+  userId: string | null;
+}
+
+const signedOut: AuthState = { status: 'signedOut', userId: null };
+
+const signedIn = (userId: string | undefined): AuthState => ({
+  status: 'signedIn',
+  userId: userId ?? null,
+});
+
+const userIdIn = (session: string) => {
   try {
-    return (await secureStorage.getItem(sessionStorageKey)) !== null;
+    return (JSON.parse(session) as { user?: { id?: string } }).user?.id;
   } catch {
-    return false;
+    return undefined;
   }
 };
 
-const useAuthStatus = (auth: AuthClient) => {
-  const [status, setStatus] = useState<AuthStatus>('loading');
+const storedState = async () => {
+  try {
+    const session = await secureStorage.getItem(sessionStorageKey);
+    return session === null ? signedOut : signedIn(userIdIn(session));
+  } catch {
+    return signedOut;
+  }
+};
+
+const useAuthState = (auth: AuthClient) => {
+  const [state, setState] = useState<AuthState>({ status: 'loading', userId: null });
 
   useEffect(() => {
     const { data } = auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') setStatus('signedOut');
-      else if (session) setStatus('signedIn');
+      if (event === 'SIGNED_OUT') setState(signedOut);
+      else if (session) setState(signedIn(session.user.id));
     });
-    void hasStoredSession().then((stored) =>
-      setStatus((current) => {
-        if (current !== 'loading') return current;
-        return stored ? 'signedIn' : 'signedOut';
-      }),
+    void storedState().then((stored) =>
+      setState((current) => (current.status === 'loading' ? stored : current)),
     );
     return () => data.subscription.unsubscribe();
   }, [auth]);
 
-  useEffect(() => {
-    if (status === 'signedOut') queryClient.clear();
-  }, [status]);
+  useOfflineCache(state.status === 'signedOut', state.userId);
 
-  return status;
+  return state.status;
 };
 
 const useRefreshWhileActive = (auth: AuthClient) => {
@@ -54,7 +70,7 @@ const useRefreshWhileActive = (auth: AuthClient) => {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [auth] = useState(createAuthClient);
-  const status = useAuthStatus(auth);
+  const status = useAuthState(auth);
   useRefreshWhileActive(auth);
 
   return <AuthContext value={{ auth, status }}>{children}</AuthContext>;

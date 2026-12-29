@@ -123,7 +123,9 @@ Build again with `pnpm android` after pulling a change that adds a native librar
 
 Sign in with any email address and [read the code](#read-local-emails). Settings, in the header, shows whether the app can reach the API.
 
-"Add item", on the Closet tab, takes or chooses a photo, shows it beside its cutout and saves it with the item's details. The photo is uploaded when you save. Tap an item on the Closet tab to edit it, replace its photo or delete it.
+"Add item", on the Closet tab, takes or chooses a photo, shows it beside its cutout and saves it with the item's details. The photo is uploaded when you save. The Closet tab shows the clothes as a photo grid that loads more as you scroll, with search and filters. Tap an item to see its details, then "Edit item" to change it, replace its photo or delete it.
+
+The app keeps the clothes it has loaded, and their photos, on the phone, so they can be viewed without a connection. Search and filters need one. Signing out removes both.
 
 In a development build, Settings also has "Test background removal", which shows a photo beside its cutout. Use a real phone with Google Play services: the model is downloaded on first use. See [docs/decisions/background-removal.md](docs/decisions/background-removal.md).
 
