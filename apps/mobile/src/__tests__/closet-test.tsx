@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { openCloset, press, resetApp, type, wait } from '../testing/app';
+import { queryClient } from '../queryClient';
 import { item } from '../testing/items';
 import { fakeServer, ok } from '../testing/server';
 
@@ -13,15 +14,47 @@ const numbered = (from: number, count: number) =>
 
 let server: ReturnType<typeof fakeServer>;
 
-const serve = (total: number) =>
-  server.on('/v1/items', ({ query }) => {
-    const from = Number(query.cursor ?? 0);
-    const count = Math.min(30, total - from);
-    return ok({
-      items: numbered(from, count),
-      nextCursor: from + count < total ? String(from + count) : null,
-    });
+const pageOf = (total: number, cursor?: string) => {
+  const from = Number(cursor ?? 0);
+  const count = Math.min(30, total - from);
+  return ok({
+    items: numbered(from, count),
+    nextCursor: from + count < total ? String(from + count) : null,
   });
+};
+
+const serve = (total: number) => server.on('/v1/items', ({ query }) => pageOf(total, query.cursor));
+
+const holdRefresh = (total: number) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  server.on('/v1/items', ({ query }) =>
+    query.cursor ? pageOf(total, query.cursor) : held.then(() => pageOf(total)),
+  );
+  return () => act(async () => release());
+};
+
+const viewport = { width: 390, height: 600 };
+
+const contentHeight = 1300;
+
+const scrollDownTo = async (offset: number) => {
+  const list = screen.getByLabelText('Your clothes');
+  await fireEvent(list, 'layout', { nativeEvent: { layout: { x: 0, y: 0, ...viewport } } });
+  await fireEvent(list, 'contentSizeChange', viewport.width, contentHeight);
+  await fireEvent.scroll(list, {
+    nativeEvent: {
+      contentOffset: { x: 0, y: offset },
+      contentSize: { width: viewport.width, height: contentHeight },
+      layoutMeasurement: viewport,
+    },
+  });
+  await wait(100);
+};
+
+const scrollToBottom = () => scrollDownTo(contentHeight - viewport.height);
 
 const queries = () => server.requestsTo('/v1/items').map(({ query }) => query);
 
@@ -70,6 +103,23 @@ describe('the closet grid', () => {
     await scrollToEnd();
 
     expect(queries()).toEqual([{}, { cursor: '30' }]);
+  });
+
+  it('loads the next page after a refresh that was running when the end was reached', async () => {
+    serve(90);
+    await openCloset();
+    await screen.findByRole('button', { name: 'Top, Navy, Brand 0' });
+    const finishRefresh = holdRefresh(90);
+    await act(async () => void queryClient.invalidateQueries({ queryKey: ['items', 'list'] }));
+    await wait(100);
+
+    await scrollToBottom();
+
+    expect(queries()).toEqual([{}, {}]);
+    await finishRefresh();
+    await wait(100);
+
+    expect(queries()).toEqual([{}, {}, { cursor: '30' }]);
   });
 
   it('mounts only part of a closet of 300 items', async () => {

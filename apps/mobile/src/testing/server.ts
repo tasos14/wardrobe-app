@@ -12,7 +12,7 @@ interface Request {
   body: Record<string, unknown>;
 }
 
-type Handler = (request: Request) => Reply | 'offline';
+type Handler = (request: Request) => Reply | 'offline' | Promise<Reply>;
 
 export const user = {
   id: '6f6f5a3e-0000-4000-8000-000000000001',
@@ -61,7 +61,7 @@ export const fakeServer = () => {
       body: JSON.parse(String(init?.body ?? '{}')),
     };
     requests.push(request);
-    const reply = handlers[pathname]?.(request) ?? failure(404, 'not_found');
+    const reply = (await handlers[pathname]?.(request)) ?? failure(404, 'not_found');
     if (reply === 'offline') throw FetchError.createFromError(new Error('Unable to resolve host'));
     return new Response(reply.status === 204 ? null : JSON.stringify(reply.body), {
       status: reply.status,

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { ClosetControls } from '../../components/ClosetControls';
@@ -30,8 +31,27 @@ function NextPage({ items }: { items: Items }) {
   );
 }
 
+function useLoadMore(items: Items) {
+  const wanted = useRef(false);
+  const { isFetching, isFetchingNextPage, isFetchNextPageError, hasNextPage } = items;
+
+  const loadWanted = () => {
+    if (!wanted.current || !hasNextPage || isFetching || isFetchNextPageError) return;
+    wanted.current = false;
+    void items.fetchNextPage();
+  };
+  useEffect(loadWanted);
+
+  return () => {
+    if (isFetchingNextPage || isFetchNextPageError) return;
+    wanted.current = true;
+    loadWanted();
+  };
+}
+
 function Results({ items, filtered }: { items: Items; filtered: boolean }) {
-  const { data, isError, isFetching, isFetchNextPageError, hasNextPage } = items;
+  const { data, isError, isFetching, isFetchNextPageError } = items;
+  const loadMore = useLoadMore(items);
 
   if (!data) {
     if (isError && !isFetching)
@@ -40,9 +60,6 @@ function Results({ items, filtered }: { items: Items; filtered: boolean }) {
   }
 
   const found = data.pages.flatMap((page) => page.items);
-  const loadMore = () => {
-    if (hasNextPage && !isFetching && !isFetchNextPageError) void items.fetchNextPage();
-  };
 
   return (
     <>
