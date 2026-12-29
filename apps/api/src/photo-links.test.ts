@@ -98,4 +98,35 @@ describe('photo links on items', () => {
 
     expect(item.originalPhotoUrl).toBeNull();
   });
+
+  it('saves once and reads items without links when storage refuses to sign', async () => {
+    const originalPhotoPath = await uploadPhoto();
+    const brand = randomUUID();
+    const broken = buildTestApp({ supabaseServiceKey: 'rejected' });
+    const send = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object) =>
+      broken.inject({ method, url, headers: users.owner.headers, payload });
+
+    const created = await send('POST', '/v1/items', {
+      category: 'top',
+      color: 'navy',
+      warmth: 'light',
+      occasions: ['work'],
+      originalPhotoPath,
+      brand,
+    });
+    expect(created.statusCode).toBe(201);
+    const item = itemSchema.parse(created.json());
+    const updated = await send('PATCH', `/v1/items/${item.id}`, { notes: 'Linen' });
+    const read = await send('GET', `/v1/items/${item.id}`);
+    const listed = await send('GET', `/v1/items?q=${brand}`);
+    await broken.close();
+
+    expect(item.originalPhotoUrl).toBeNull();
+    expect([updated.statusCode, read.statusCode, listed.statusCode]).toEqual([200, 200, 200]);
+    expect(itemSchema.parse(read.json())).toMatchObject({
+      notes: 'Linen',
+      originalPhotoUrl: null,
+    });
+    expect(itemListSchema.parse(listed.json()).items).toHaveLength(1);
+  });
 });

@@ -81,7 +81,7 @@ A file in the `photos` bucket that no item refers to, deleted items included, is
 
 A photo path must start with the signed-in user's ID and name a file that exists in the `photos` bucket. Otherwise the request fails with `validation_failed`, with the same message whether or not another user has that file.
 
-`originalPhotoUrl` and `cutoutPhotoUrl` are signed links for showing the photos, the only way to read the private bucket. A link works for at most an hour and at least 30 minutes from the response that carries it. The API reuses a link for half an hour so the app can cache the image. A link is `null` when there is no photo or the file no longer exists.
+`originalPhotoUrl` and `cutoutPhotoUrl` are signed links for showing the photos, the only way to read the private bucket. A link works for at most an hour and at least 30 minutes from the response that carries it. The API reuses a link for half an hour so the app can cache the image. A link is `null` when there is no photo, the file no longer exists or storage cannot sign it; the request still succeeds and the failure is logged.
 
 `DELETE` sets `deletedAt` and keeps the item and its photos. A deleted item is left out of lists and cannot be changed or deleted again, but `GET /v1/items/:id` still returns it so that wear history can show it.
 

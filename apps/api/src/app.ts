@@ -38,7 +38,9 @@ export const buildApp = (options: AppOptions) => {
     return503OnClosing: false,
   });
   const database = connectDatabase(options.databaseUrl);
-  const photoStore = createPhotoStore(options.supabaseUrl, options.supabaseServiceKey);
+  const photoStore = createPhotoStore(options.supabaseUrl, options.supabaseServiceKey, (error) =>
+    app.log.error({ err: error }, 'photo signing failed'),
+  );
   const verifyToken = createTokenVerifier(options.supabaseUrl);
 
   app.decorateRequest('userId', '');

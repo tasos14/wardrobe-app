@@ -12,7 +12,11 @@ const expiryOf = (url: string) => {
   return new Date(exp! * 1000).toISOString();
 };
 
-export const createPhotoStore = (supabaseUrl: string, serviceKey: string) => {
+export const createPhotoStore = (
+  supabaseUrl: string,
+  serviceKey: string,
+  onSignError: (error: unknown) => void = () => {},
+) => {
   const bucket = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   }).storage.from(photoBucket);
@@ -42,7 +46,7 @@ export const createPhotoStore = (supabaseUrl: string, serviceKey: string) => {
 
     signedUrls: async (paths: string[]) => {
       const unsigned = paths.filter((path) => !reusable(path));
-      if (unsigned.length) await sign(unsigned);
+      if (unsigned.length) await sign(unsigned).catch(onSignError);
       return new Map(
         paths.flatMap((path) => {
           const url = reusable(path);
