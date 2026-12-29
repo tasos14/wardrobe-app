@@ -41,13 +41,25 @@ export const failure = (status: number, code: string): Reply => ({
   body: { code, error_code: code, msg: code },
 });
 
+export const noLocation = {
+  currency: 'EUR',
+  locationMode: 'none',
+  city: null,
+  reminderTime: null,
+};
+
 export const fakeServer = () => {
+  let profile: Record<string, unknown> = noLocation;
   const handlers: Record<string, Handler> = {
     '/auth/v1/otp': () => ok(),
     '/auth/v1/verify': () => ok(session()),
     '/auth/v1/token': () => ok(session({ accessToken: 'refreshed-token' })),
     '/auth/v1/logout': () => ok(),
     '/health': () => ok({ status: 'ok' }),
+    '/v1/profile': ({ method, body }) => {
+      if (method === 'PATCH') profile = { ...profile, ...body };
+      return ok(profile);
+    },
     '/v1/items': () => ok({ items: [], nextCursor: null }),
     '/v1/outfits': () => ok({ outfits: [], nextCursor: null }),
     '/v1/wear-logs': () => ok({ wearLogs: [], nextCursor: null }),

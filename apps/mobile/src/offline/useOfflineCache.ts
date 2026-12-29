@@ -3,11 +3,13 @@ import { persistQueryClient } from '@tanstack/react-query-persist-client';
 import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import { queryClient } from '../queryClient';
+import { today } from '../wearLogs/days';
 import { createPersister, removeSavedData } from './persister';
 
 const isWorthSaving = ({ queryKey: [scope, kind, filters], state }: Query) => {
   if (state.data === undefined) return false;
-  if (scope === 'outfits' || scope === 'wear-logs') return true;
+  if (scope === 'outfits' || scope === 'wear-logs' || scope === 'profile') return true;
+  if (scope === 'weather') return filters === today();
   if (scope !== 'items') return false;
   return kind === 'detail' || Object.keys(filters as object).length === 0;
 };

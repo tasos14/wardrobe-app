@@ -68,6 +68,8 @@ cp apps/api/.env.example apps/api/.env
 pnpm api
 ```
 
+The weather and city search need the computer to reach [Open-Meteo](https://open-meteo.com/). No key is needed.
+
 While it runs, the API deletes uploads that no item has used for 24 hours. It does this at start and then every hour.
 
 In another terminal, `curl http://localhost:3000/health` returns `{"status":"ok"}`.
@@ -129,7 +131,9 @@ Sign in with any email address and [read the code](#read-local-emails). Settings
 
 "Wear today", under a saved outfit, logs it in one tap and offers to undo. "History", in the header, shows what was worn day by day. "Log clothes" there records any items for today or an earlier date, and each entry can be edited or deleted.
 
-The app keeps the clothes, outfits and history it has loaded, and their photos, on the phone, so they can be viewed without a connection. Search, filters and saving need one. Signing out removes them all.
+The Today tab shows the weather for the phone's approximate location or for a city you choose, also under "Location" in Settings. The app asks for location permission only when you tap "Use my approximate location". Without the weather, it shows today's last result, or asks whether it is cold, mild or hot.
+
+The app keeps the clothes, outfits and history it has loaded, their photos, your settings and today's weather on the phone, so they can be viewed without a connection. Search, filters and saving need one. Signing out removes them all.
 
 In a development build, Settings also has "Test background removal", which shows a photo beside its cutout. Use a real phone with Google Play services: the model is downloaded on first use. See [docs/decisions/background-removal.md](docs/decisions/background-removal.md).
 

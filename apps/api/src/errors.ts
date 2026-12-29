@@ -24,6 +24,12 @@ export const validationFailed = (fields: Record<string, string>) =>
 export const rateLimited = (statusCode: number) =>
   new AppError(statusCode, 'rate_limited', 'Too many requests. Try again shortly.');
 
+export const weatherUnavailable = (cause: unknown) =>
+  Object.assign(
+    new AppError(503, 'weather_unavailable', 'Weather is unavailable. Try again later.'),
+    { cause },
+  );
+
 const badRequest = () => new AppError(400, 'bad_request', 'The request could not be read.');
 
 const serverRejections: Record<number, AppError> = {

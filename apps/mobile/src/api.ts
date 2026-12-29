@@ -5,6 +5,11 @@ import {
   itemSchema,
   outfitListSchema,
   outfitSchema,
+  profileSchema,
+  citySearchSchema,
+  weatherSchema,
+  type Coordinates,
+  type ProfileUpdate,
   uploadSchema,
   wearLogListSchema,
   wearLogSchema,
@@ -130,4 +135,25 @@ export const updateWearLog = async (accessToken: string, id: string, update: Wea
 
 export const deleteWearLog = async (accessToken: string, id: string) => {
   await request(accessToken, `/wear-logs/${id}`, 'DELETE');
+};
+
+export const getProfile = async (accessToken: string) => {
+  const response = await request(accessToken, '/profile');
+  return profileSchema.parse(await response.json());
+};
+
+export const updateProfile = async (accessToken: string, update: ProfileUpdate) => {
+  const response = await request(accessToken, '/profile', 'PATCH', update);
+  return profileSchema.parse(await response.json());
+};
+
+export const getWeather = async (accessToken: string, { lat, lon }: Coordinates) => {
+  const query = new URLSearchParams({ lat: String(lat), lon: String(lon) }).toString();
+  const response = await request(accessToken, `/weather?${query}`);
+  return weatherSchema.parse(await response.json());
+};
+
+export const searchCities = async (accessToken: string, q: string) => {
+  const response = await request(accessToken, `/cities?${new URLSearchParams({ q }).toString()}`);
+  return citySearchSchema.parse(await response.json());
 };

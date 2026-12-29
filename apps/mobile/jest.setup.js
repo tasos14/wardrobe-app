@@ -43,3 +43,11 @@ jest.mock('expo-image', () => {
   Image.clearMemoryCache = jest.fn(async () => true);
   return { Image };
 });
+
+jest.mock('expo-location', () => ({
+  Accuracy: { Low: 2 },
+  getForegroundPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
+  getLastKnownPositionAsync: jest.fn(async () => null),
+  getCurrentPositionAsync: jest.fn(),
+}));

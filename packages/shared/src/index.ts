@@ -6,3 +6,4 @@ export * from './items';
 export * from './uploads';
 export * from './outfits';
 export * from './wearLogs';
+export * from './weather';

@@ -180,6 +180,32 @@ The outfit must be the user's own, not deleted and not incomplete. `itemIds` hol
 
 The list is ordered by `wornOn`, newest first, then by when the entry was made, and takes `limit` and `cursor` as items do.
 
+## Weather
+
+`GET /v1/weather?lat=38&lon=23.7` returns today's weather there:
+
+```json
+{ "temperature": 17.4, "feelsLike": 15.6, "rainChance": 40, "band": "mild" }
+```
+
+`temperature` and `feelsLike` are the averages of today's daytime hours in °C, using the location's own date, or of the whole day where the sun does not rise. `rainChance` is the highest hourly chance of rain in those hours, as a percentage. `band` follows `feelsLike`: `cold` below 12, `mild` below 22 and `hot` from 22.
+
+The app rounds coordinates to one decimal place, about 10 km, before sending them, and the API rounds them again. The API keeps each result in memory, per process, for an hour per rounded location, and no longer than the end of that day. It stores no coordinates in the database and logs none.
+
+`GET /v1/cities?q=Athens` searches for a city by 2 to 100 characters and returns up to 10 matches:
+
+```json
+{
+  "cities": [
+    { "name": "Athens", "region": "Attica", "country": "Greece", "lat": 37.98, "lon": 23.73 }
+  ]
+}
+```
+
+Both return 503 `weather_unavailable` when the provider cannot answer.
+
+The data comes from [Open-Meteo](https://open-meteo.com/) through the `WeatherProvider` interface in `apps/api/src/weather/provider.ts`; pass another one as `weatherProvider` to `buildApp` to replace it. Its free tier needs no key, is for non-commercial use only and requires the attribution the app shows. Tests use the fake in `apps/api/src/testing/weather.ts`.
+
 ## Errors
 
 ```json
@@ -196,6 +222,7 @@ The list is ordered by `wornOn`, newest first, then by when the entry was made, 
 | 415    | `unsupported_media_type` |
 | 429    | `rate_limited`           |
 | 500    | `internal_error`         |
+| 503    | `weather_unavailable`    |
 
 ## Rate limit
 
