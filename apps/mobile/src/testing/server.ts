@@ -1,3 +1,5 @@
+import { FetchError } from 'expo/src/winter/fetch/FetchErrors';
+
 interface Reply {
   status: number;
   body: unknown;
@@ -58,7 +60,7 @@ export const fakeServer = () => {
     };
     requests.push(request);
     const reply = handlers[pathname]?.(request) ?? failure(404, 'not_found');
-    if (reply === 'offline') throw new TypeError('Network request failed');
+    if (reply === 'offline') throw FetchError.createFromError(new Error('Unable to resolve host'));
     return new Response(reply.status === 204 ? null : JSON.stringify(reply.body), {
       status: reply.status,
       headers: { 'content-type': 'application/json' },

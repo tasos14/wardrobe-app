@@ -19,6 +19,8 @@ export class ApiError extends Error {
   }
 }
 
+export class ConnectionError extends Error {}
+
 export const checkServer = async () => {
   const response = await fetch(`${apiUrl()}/health`);
   return healthResponseSchema.parse(await response.json());
@@ -35,6 +37,8 @@ const request = async (accessToken: string, path: string, method = 'GET', body?:
       ...(body !== undefined && { 'content-type': 'application/json' }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch((error: unknown) => {
+    throw new ConnectionError('Request failed', { cause: error });
   });
   if (!response.ok) throw new ApiError(response.status, await fieldsIn(response));
   return response;

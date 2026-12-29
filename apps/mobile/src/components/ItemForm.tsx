@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Item } from '@wardrobe/shared';
 import { useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
-import { ApiError } from '../api';
+import { ApiError, ConnectionError } from '../api';
 import { t, type TranslationKey } from '../i18n';
 import { draftOf, readDraft, type Draft, type ItemChanges } from '../items/draft';
 import type { PhotoSource } from '../photos/pickPhoto';
@@ -43,7 +43,7 @@ const useSuggestedColor = (capture: Capture | null, useOriginal: boolean) => {
 const detailErrors: TranslationKey[] = ['errorPrice', 'errorPurchaseDate'];
 
 const failureOf = (error: unknown): TranslationKey =>
-  error instanceof TypeError ? 'errorSaveOffline' : 'errorSave';
+  error instanceof ConnectionError ? 'errorSaveOffline' : 'errorSave';
 
 const lostUpload = (error: unknown) =>
   error instanceof ApiError &&
