@@ -1,12 +1,9 @@
 import type { Item } from '@wardrobe/shared';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { t } from '../i18n';
+import { nameOf } from '../items/details';
 import { spacing, useThemeColors } from '../theme';
 import { ItemPhoto } from './ItemPhoto';
-
-const nameOf = ({ category, color, brand }: Item) =>
-  [t(`category.${category}`), t(`color.${color}`), brand].filter(Boolean).join(', ');
 
 interface ItemTileProps {
   item: Item;

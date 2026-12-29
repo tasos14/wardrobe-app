@@ -3,3 +3,4 @@ import { QueryClient } from '@tanstack/react-query';
 export const queryClient = new QueryClient();
 
 queryClient.setQueryDefaults(['items'], { gcTime: Infinity });
+queryClient.setQueryDefaults(['outfits'], { gcTime: Infinity });

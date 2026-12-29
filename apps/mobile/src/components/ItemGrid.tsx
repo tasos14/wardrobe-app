@@ -13,9 +13,10 @@ interface ItemGridProps {
   items: Item[];
   onEndReached: () => void;
   footer: ReactElement;
+  onPress?: (id: string) => void;
 }
 
-export function ItemGrid({ items, onEndReached, footer }: ItemGridProps) {
+export function ItemGrid({ items, onEndReached, footer, onPress = openItem }: ItemGridProps) {
   const size = useWindowDimensions().width / columns;
 
   return (
@@ -24,7 +25,7 @@ export function ItemGrid({ items, onEndReached, footer }: ItemGridProps) {
       data={items}
       numColumns={columns}
       keyExtractor={({ id }) => id}
-      renderItem={({ item }) => <ItemTile item={item} size={size} onPress={openItem} />}
+      renderItem={({ item }) => <ItemTile item={item} size={size} onPress={onPress} />}
       getItemLayout={(_, index) => ({ length: size, offset: size * index, index })}
       initialNumToRender={6}
       maxToRenderPerBatch={6}

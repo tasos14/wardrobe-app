@@ -14,7 +14,7 @@ const useSettledSearch = (search: string) => {
   return search ? settled : '';
 };
 
-export const useClosetFilters = () => {
+export const useClosetFilters = (fixed: Choices = {}) => {
   const [search, setSearch] = useState('');
   const [choices, setChoices] = useState<Choices>({});
   const settled = useSettledSearch(search);
@@ -24,6 +24,7 @@ export const useClosetFilters = () => {
     search,
     setSearch,
     choices,
+    fixed,
     toggle: (name: ChoiceName, value: string) =>
       setChoices((current) => toggled(current, name, value)),
     clear: () => {
@@ -31,6 +32,6 @@ export const useClosetFilters = () => {
       setChoices({});
     },
     active,
-    applied: filtersOf(settled, choices),
+    applied: { ...filtersOf(settled, choices), ...fixed },
   };
 };

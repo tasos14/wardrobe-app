@@ -70,7 +70,10 @@ export const useItemChanges = () => {
   const accessToken = useAccessToken();
   const client = useQueryClient();
 
-  const refreshList = () => void client.invalidateQueries({ queryKey: listKey });
+  const refreshList = () => {
+    void client.invalidateQueries({ queryKey: listKey });
+    void client.invalidateQueries({ queryKey: ['outfits'] });
+  };
 
   const keep = (item: Item) => {
     client.setQueryData(detailKey(item.id), item);
