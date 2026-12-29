@@ -110,3 +110,7 @@ export type ItemList = z.infer<typeof itemListSchema>;
 export type NewItem = z.infer<typeof createItemSchema>;
 export type ItemUpdate = z.infer<typeof updateItemSchema>;
 export type ListItemsQuery = z.infer<typeof listItemsQuerySchema>;
+export type Category = z.infer<typeof categorySchema>;
+export type Color = z.infer<typeof colorSchema>;
+export type Warmth = z.infer<typeof warmthSchema>;
+export type Occasion = z.infer<typeof occasionSchema>;

@@ -1,9 +1,17 @@
+import { FetchError } from 'expo/src/winter/fetch/FetchErrors';
+
 interface Reply {
   status: number;
   body: unknown;
 }
 
-type Handler = () => Reply | 'offline';
+interface Request {
+  path: string;
+  method: string;
+  body: Record<string, unknown>;
+}
+
+type Handler = (request: Request) => Reply | 'offline';
 
 export const user = {
   id: '6f6f5a3e-0000-4000-8000-000000000001',
@@ -25,6 +33,8 @@ export const session = (overrides: { expiresIn?: number; accessToken?: string } 
 
 export const ok = (body: unknown = {}): Reply => ({ status: 200, body });
 
+export const created = (body: unknown): Reply => ({ status: 201, body });
+
 export const failure = (status: number, code: string): Reply => ({
   status,
   body: { code, error_code: code, msg: code },
@@ -37,15 +47,21 @@ export const fakeServer = () => {
     '/auth/v1/token': () => ok(session({ accessToken: 'refreshed-token' })),
     '/auth/v1/logout': () => ok(),
     '/health': () => ok({ status: 'ok' }),
+    '/v1/items': () => ok({ items: [], nextCursor: null }),
   };
-  const requests: { path: string; body: Record<string, unknown> }[] = [];
+  const requests: Request[] = [];
 
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const { pathname } = new URL(String(input));
-    requests.push({ path: pathname, body: JSON.parse(String(init?.body ?? '{}')) });
-    const reply = handlers[pathname]?.() ?? failure(404, 'not_found');
-    if (reply === 'offline') throw new TypeError('Network request failed');
-    return new Response(JSON.stringify(reply.body), {
+    const request = {
+      path: pathname,
+      method: init?.method ?? 'GET',
+      body: JSON.parse(String(init?.body ?? '{}')),
+    };
+    requests.push(request);
+    const reply = handlers[pathname]?.(request) ?? failure(404, 'not_found');
+    if (reply === 'offline') throw FetchError.createFromError(new Error('Unable to resolve host'));
+    return new Response(reply.status === 204 ? null : JSON.stringify(reply.body), {
       status: reply.status,
       headers: { 'content-type': 'application/json' },
     });
