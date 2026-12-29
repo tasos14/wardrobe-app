@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import type { WearLog } from '@wardrobe/shared';
 import { openTab, press, resetApp, signIn, startApp, type, wait } from '../testing/app';
 import { queryClient } from '../queryClient';
@@ -90,6 +90,65 @@ describe('wearing a saved outfit', () => {
     await press('Undo: Office');
     expect(await screen.findByRole('button', { name: 'Wear today: Office' })).toBeTruthy();
     expect(writes(logPath, 'DELETE')).toHaveLength(1);
+  });
+
+  describe('once the day has changed', () => {
+    const logThenSleep = async () => {
+      serveOutfit();
+      serve();
+      await openOutfits();
+      await press('Wear today: Office');
+      await screen.findByRole('button', { name: 'Undo: Office' });
+    };
+
+    const passADay = () => jest.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+
+    const expectToBeOfferedAgain = async () => {
+      expect(screen.queryByText('✓ Logged for today')).toBeNull();
+      await press('Wear today: Office');
+      expect(writes('/v1/wear-logs', 'POST').at(-1)?.body).toMatchObject({ wornOn: today() });
+      expect(writes(logPath, 'DELETE')).toHaveLength(0);
+    };
+
+    it('offers the outfit again after switching tabs', async () => {
+      await logThenSleep();
+      passADay();
+
+      await openTab('Closet');
+      await openTab('Outfits');
+
+      await expectToBeOfferedAgain();
+    });
+
+    it('offers the outfit again when the app comes back from the background', async () => {
+      const listen = jest.spyOn(AppState, 'addEventListener');
+      await logThenSleep();
+      passADay();
+
+      await act(async () => {
+        for (const [, listener] of listen.mock.calls) listener('active');
+      });
+
+      await expectToBeOfferedAgain();
+    });
+
+    it('offers the outfit again while the app stays open', async () => {
+      await logThenSleep();
+      passADay();
+
+      await wait(60 * 1000);
+
+      await expectToBeOfferedAgain();
+    });
+
+    it('does not delete the earlier entry when undo is pressed first', async () => {
+      await logThenSleep();
+      passADay();
+
+      await press('Undo: Office');
+
+      await expectToBeOfferedAgain();
+    });
   });
 
   it('logs it from the outfit screen', async () => {

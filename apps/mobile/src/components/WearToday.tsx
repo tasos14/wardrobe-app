@@ -1,6 +1,7 @@
 import type { Outfit } from '@wardrobe/shared';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
 import { ConnectionError } from '../api';
 import { t, type TranslationKey } from '../i18n';
 import { spacing } from '../theme';
@@ -9,9 +10,39 @@ import { useWearLogChanges } from '../wearLogs/queries';
 import { Button } from './Button';
 import { Body, ErrorMessage } from './Text';
 
+const millisecondsBetweenDayChecks = 60 * 1000;
+
+interface TodaysLog {
+  id: string;
+  wornOn: string;
+}
+
+const useTodaysLog = () => {
+  const [logged, setLogged] = useState<TodaysLog | null>(null);
+
+  const forgetEarlierDay = useCallback(
+    () => setLogged((current) => (current?.wornOn === today() ? current : null)),
+    [],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      forgetEarlierDay();
+      const timer = setInterval(forgetEarlierDay, millisecondsBetweenDayChecks);
+      const subscription = AppState.addEventListener('change', forgetEarlierDay);
+      return () => {
+        clearInterval(timer);
+        subscription.remove();
+      };
+    }, [forgetEarlierDay]),
+  );
+
+  return { logged, setLogged, forgetEarlierDay };
+};
+
 const useWearToday = (outfitId: string) => {
   const { create, remove } = useWearLogChanges();
-  const [loggedId, setLoggedId] = useState<string | null>(null);
+  const { logged, setLogged, forgetEarlierDay } = useTodaysLog();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<TranslationKey | null>(null);
 
@@ -32,36 +63,39 @@ const useWearToday = (outfitId: string) => {
   const log = () =>
     attempt(
       async () => {
-        const created = await create({
+        const wornOn = today();
+        const { id } = await create({
           source: 'outfit',
           outfitId,
-          wornOn: today(),
+          wornOn,
           utcOffsetMinutes: utcOffsetMinutes(),
         });
-        setLoggedId(created.id);
+        setLogged({ id, wornOn });
       },
       (cause) => (cause instanceof ConnectionError ? 'errorSaveOffline' : 'errorSave'),
     );
 
-  const undo = (id: string) =>
-    attempt(
+  const undo = ({ id, wornOn }: TodaysLog) => {
+    if (wornOn !== today()) return forgetEarlierDay();
+    return attempt(
       async () => {
         await remove(id);
-        setLoggedId(null);
+        setLogged(null);
       },
       () => 'errorUndo',
     );
+  };
 
-  return { loggedId, busy, error, log, undo };
+  return { logged, busy, error, log, undo };
 };
 
 export function WearToday({ outfit }: { outfit: Outfit }) {
-  const { loggedId, busy, error, log, undo } = useWearToday(outfit.id);
+  const { logged, busy, error, log, undo } = useWearToday(outfit.id);
   const name = outfit.name ?? t('untitledOutfit');
 
   return (
     <View style={styles.wear}>
-      {loggedId ? (
+      {logged ? (
         <>
           <Body accessibilityLiveRegion="polite">{t('loggedToday')}</Body>
           <Button
@@ -69,7 +103,7 @@ export function WearToday({ outfit }: { outfit: Outfit }) {
             label={t('undo')}
             accessibilityLabel={t('undoFor', { name })}
             disabled={busy}
-            onPress={() => void undo(loggedId)}
+            onPress={() => void undo(logged)}
           />
         </>
       ) : (
