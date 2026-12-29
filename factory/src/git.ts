@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { dirname } from "node:path";
 import { capture } from "./process.ts";
 import type { Config } from "./types.ts";
 
@@ -9,6 +10,8 @@ export function git(cwd: string, ...args: string[]): string {
   if (result.code !== 0) throw new GitError(`git ${args[0]} failed: ${(result.errors || result.output).trim()}`);
   return result.output.trimEnd();
 }
+
+export const mainFolder = (cwd: string): string => dirname(git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"));
 
 const succeeds = (cwd: string, ...args: string[]): boolean => capture("git", args, cwd).code === 0;
 

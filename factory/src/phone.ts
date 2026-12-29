@@ -6,7 +6,8 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { androidEnv, BREW_SDK, devicesIn, findJava, findSdk, phoneProblem } from "./android.ts";
+import { androidEnv, BREW_SDK, COPY, devicesIn, findJava, findSdk, phoneProblem } from "./android.ts";
+import { mainFolder } from "./git.ts";
 import { hostEnv, killGroup } from "./process.ts";
 import type { Config } from "./types.ts";
 
@@ -26,7 +27,7 @@ const MAIL = "http://127.0.0.1:54324";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const config: Config = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf8"));
-const work = resolve(root, config.workDir);
+const work = resolve(mainFolder(root), config.workDir);
 const environment: NodeJS.ProcessEnv = { ...hostEnv(), ...androidEnv() };
 
 class Stop extends Error {}
@@ -169,13 +170,14 @@ function lastUpdate(serial: string, id: string): string {
 type Build = { id: string; fingerprint: string; needed: boolean };
 
 const RECORD = join(work, "phone.json");
+const nameOf = (serial: string): string => serial.replace(COPY, "");
 const installed = (): Record<string, Installed> => (existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, "utf8")) : {});
 
 async function planBuild(app: string, serial: string, rebuild: boolean): Promise<Build> {
   const id: string = JSON.parse(readFileSync(join(app, "app.json"), "utf8")).expo.android.package;
   const fingerprint = await fingerprintOf(app);
   const updated = lastUpdate(serial, id);
-  const known = installed()[serial];
+  const known = installed()[nameOf(serial)];
   const needed = rebuild || !updated || known?.fingerprint !== fingerprint || known.updated !== updated;
   if (needed && (!findJava() || !findSdk())) throw new Stop("Building the app needs Java and the Android tools. Run this once: pnpm phone setup");
   return { id, fingerprint, needed };
@@ -186,7 +188,7 @@ async function installApp(app: string, serial: string, env: NodeJS.ProcessEnv, b
   await must(process.execPath, expo(app, ["prebuild", "--platform", "android", "--no-install"]), app, "The Android project could not be generated.", env);
   await must(process.execPath, expo(app, ["run:android", "--no-bundler"]), app, "The Android build failed. The error is above.", env);
   mkdirSync(work, { recursive: true });
-  writeFileSync(RECORD, JSON.stringify({ ...installed(), [serial]: { fingerprint: build.fingerprint, updated: lastUpdate(serial, build.id) } }, null, 2));
+  writeFileSync(RECORD, JSON.stringify({ ...installed(), [nameOf(serial)]: { fingerprint: build.fingerprint, updated: lastUpdate(serial, build.id) } }, null, 2));
 }
 
 async function open(issue: string | undefined, rebuild: boolean): Promise<void> {

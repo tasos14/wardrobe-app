@@ -6,6 +6,8 @@ import { delimiter, join } from "node:path";
 const BREW = existsSync("/opt/homebrew") ? "/opt/homebrew" : "/usr/local";
 export const BREW_SDK = join(BREW, "share/android-commandlinetools");
 
+export const COPY = / \(\d+\)(?=\._adb)/;
+
 export type Device = { serial: string; state: string };
 
 export function findJava(source: NodeJS.ProcessEnv = process.env): string | undefined {
@@ -28,10 +30,11 @@ export function androidEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.Proc
 }
 
 export function devicesIn(output: string): Device[] {
-  return output.split("\n").flatMap((line) => {
-    const [, serial, state] = /^(\S+)\t(\S+)/.exec(line) ?? [];
+  const devices = output.split("\n").flatMap((line) => {
+    const [, serial, state] = /^([^\t]+)\t(\S+)/.exec(line) ?? [];
     return serial && state ? [{ serial, state }] : [];
   });
+  return devices.filter(({ serial }) => !COPY.test(serial) || !devices.some((other) => other.serial === serial.replace(COPY, "")));
 }
 
 export function phoneProblem(devices: Device[]): string | undefined {

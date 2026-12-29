@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { claudeAgent } from "./agent.ts";
 import { androidEnv } from "./android.ts";
-import { fetchBase, isClean, removeWorktree } from "./git.ts";
+import { fetchBase, isClean, mainFolder, removeWorktree } from "./git.ts";
 import { gitHub } from "./github.ts";
 import { capture, runCommand, stopRunning } from "./process.ts";
 import { buildPrompt } from "./prompts.ts";
@@ -28,7 +28,7 @@ Options for run:
   --answer "<text>"           answer the factory's question and continue
   --restart                   discard the local work on an issue and start over`;
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
+const root = mainFolder(fileURLToPath(new URL("../../", import.meta.url)));
 const config: Config = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf8"));
 
 class Refused extends Error {}
