@@ -272,6 +272,37 @@ describe('ownership', () => {
   });
 });
 
+describe('wear figures', () => {
+  it('reports an item that was never worn', async () => {
+    const item = await create();
+
+    expect(item).toMatchObject({ timesWorn: 0, lastWorn: null });
+  });
+
+  it('counts each date once and reports the latest one', async () => {
+    const item = await create();
+    await wear(item, '2026-06-10');
+    await wear(item, '2026-06-10');
+    await wear(item, '2026-03-10');
+    const worn = { timesWorn: 2, lastWorn: '2026-06-10' };
+
+    expect((await request('GET', item.id)).json()).toMatchObject(worn);
+    expect((await list()).items).toMatchObject([worn]);
+    expect((await request('PATCH', item.id, { notes: 'Warm' })).json()).toMatchObject(worn);
+  });
+
+  it('does not count the wears of other items', async () => {
+    const worn = await create();
+    const unworn = await create();
+    await wear(worn, '2026-06-10');
+
+    expect((await request('GET', unworn.id)).json()).toMatchObject({
+      timesWorn: 0,
+      lastWorn: null,
+    });
+  });
+});
+
 describe('deleting items', () => {
   it('removes the item from lists but keeps it for wear history', async () => {
     const item = await create({ brand: 'Acme' });

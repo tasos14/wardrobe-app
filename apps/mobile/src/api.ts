@@ -4,6 +4,7 @@ import {
   itemListSchema,
   itemSchema,
   uploadSchema,
+  type ItemFilters,
   type ItemUpdate,
   type NewItem,
   type PhotoContentType,
@@ -49,9 +50,14 @@ export const createUpload = async (accessToken: string, contentType: PhotoConten
   return uploadSchema.parse(await response.json());
 };
 
-export const listItems = async (accessToken: string) => {
-  const response = await request(accessToken, '/items?limit=100');
-  return itemListSchema.parse(await response.json()).items;
+export const listItems = async (
+  accessToken: string,
+  filters: ItemFilters,
+  cursor: string | null,
+) => {
+  const query = new URLSearchParams({ ...filters, ...(cursor && { cursor }) }).toString();
+  const response = await request(accessToken, query ? `/items?${query}` : '/items');
+  return itemListSchema.parse(await response.json());
 };
 
 export const getItem = async (accessToken: string, id: string) => {

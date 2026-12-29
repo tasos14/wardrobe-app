@@ -8,6 +8,7 @@ interface Reply {
 interface Request {
   path: string;
   method: string;
+  query: Record<string, string>;
   body: Record<string, unknown>;
 }
 
@@ -52,10 +53,11 @@ export const fakeServer = () => {
   const requests: Request[] = [];
 
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-    const { pathname } = new URL(String(input));
+    const { pathname, searchParams } = new URL(String(input));
     const request = {
       path: pathname,
       method: init?.method ?? 'GET',
+      query: Object.fromEntries(searchParams),
       body: JSON.parse(String(init?.body ?? '{}')),
     };
     requests.push(request);

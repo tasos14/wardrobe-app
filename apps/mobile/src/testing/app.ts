@@ -1,11 +1,13 @@
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { queryClient } from '../queryClient';
+import { storedFiles } from './files';
 import { secureValues } from './secureStore';
 
 export const startApp = () => renderRouter('src/app');
 
 export const resetApp = () => {
   secureValues.clear();
+  storedFiles.clear();
   queryClient.clear();
   jest.restoreAllMocks();
 };
@@ -17,6 +19,15 @@ export const type = (label: string, text: string) =>
 
 export const wait = (milliseconds: number) =>
   act(() => jest.advanceTimersByTimeAsync(milliseconds));
+
+export const openTab = (name: string) =>
+  fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${name}, tab`) }));
+
+export const openCloset = async () => {
+  await startApp();
+  await signIn();
+  await openTab('Closet');
+};
 
 export const requestCode = async (email = 'ada@example.com') => {
   await screen.findByLabelText('Email address');

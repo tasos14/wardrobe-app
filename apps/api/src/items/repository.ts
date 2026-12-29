@@ -17,13 +17,17 @@ const rowOrNotFound = (rows: (typeof items.$inferSelect)[]) => {
   return row;
 };
 
-const itemFrom = async (store: PhotoStore, rows: (typeof items.$inferSelect)[]) => {
-  const [item] = await toItems(store, [rowOrNotFound(rows)]);
+const itemFrom = async (
+  database: Database,
+  store: PhotoStore,
+  rows: (typeof items.$inferSelect)[],
+) => {
+  const [item] = await toItems(database, store, [rowOrNotFound(rows)]);
   return item!;
 };
 
 export const findItem = async (database: Database, store: PhotoStore, userId: string, id: string) =>
-  itemFrom(store, await database.select().from(items).where(owned(userId, id)));
+  itemFrom(database, store, await database.select().from(items).where(owned(userId, id)));
 
 export const createItem = async (
   database: Database,
@@ -36,7 +40,7 @@ export const createItem = async (
     .insert(items)
     .values({ ...item, userId })
     .returning();
-  return itemFrom(store, rows);
+  return itemFrom(database, store, rows);
 };
 
 export const updateItem = async (
@@ -48,14 +52,14 @@ export const updateItem = async (
 ) => {
   const current = await database.select().from(items).where(inCloset(userId, id));
   rowOrNotFound(current);
-  if (Object.keys(update).length === 0) return itemFrom(store, current);
+  if (Object.keys(update).length === 0) return itemFrom(database, store, current);
   await assertOwnPhotos(database, userId, update);
   const rows = await database
     .update(items)
     .set({ ...update, updatedAt: sql`now()` })
     .where(inCloset(userId, id))
     .returning();
-  return itemFrom(store, rows);
+  return itemFrom(database, store, rows);
 };
 
 export const deleteItem = async (database: Database, userId: string, id: string) => {

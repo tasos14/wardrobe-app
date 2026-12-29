@@ -84,6 +84,8 @@ export const itemSchema = z.object({
   price: z.number().nullable(),
   purchaseDate: z.string().nullable(),
   notes: z.string().nullable(),
+  timesWorn: z.number().int().min(0),
+  lastWorn: calendarDateSchema.nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   deletedAt: z.iso.datetime().nullable(),
@@ -110,6 +112,7 @@ export type ItemList = z.infer<typeof itemListSchema>;
 export type NewItem = z.infer<typeof createItemSchema>;
 export type ItemUpdate = z.infer<typeof updateItemSchema>;
 export type ListItemsQuery = z.infer<typeof listItemsQuerySchema>;
+export type ItemFilters = Pick<ListItemsQuery, 'q' | 'category' | 'color' | 'warmth' | 'occasion'>;
 export type Category = z.infer<typeof categorySchema>;
 export type Color = z.infer<typeof colorSchema>;
 export type Warmth = z.infer<typeof warmthSchema>;

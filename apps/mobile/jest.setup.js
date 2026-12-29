@@ -13,3 +13,33 @@ jest.mock('expo-secure-store', () => {
     }),
   };
 });
+
+jest.mock('expo-file-system', () => {
+  const files = new Map();
+  class File {
+    constructor(...parts) {
+      this.uri = parts.join('/');
+    }
+    get exists() {
+      return files.has(this.uri);
+    }
+    async text() {
+      return files.get(this.uri);
+    }
+    writeSync(content) {
+      files.set(this.uri, content);
+    }
+    delete() {
+      files.delete(this.uri);
+    }
+  }
+  return { files, File, Paths: { document: 'file:///documents' } };
+});
+
+jest.mock('expo-image', () => {
+  const { createElement } = require('react');
+  const Image = (props) => createElement('ExpoImage', props);
+  Image.clearDiskCache = jest.fn(async () => true);
+  Image.clearMemoryCache = jest.fn(async () => true);
+  return { Image };
+});

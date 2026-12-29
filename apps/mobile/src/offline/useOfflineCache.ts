@@ -1,0 +1,44 @@
+import type { Query } from '@tanstack/react-query';
+import { persistQueryClient } from '@tanstack/react-query-persist-client';
+import { Image } from 'expo-image';
+import { useEffect } from 'react';
+import { queryClient } from '../queryClient';
+import { createPersister, removeSavedData } from './persister';
+
+const isWorthSaving = ({ queryKey: [scope, kind, filters], state }: Query) => {
+  if (scope !== 'items' || state.data === undefined) return false;
+  return kind === 'detail' || Object.keys(filters as object).length === 0;
+};
+
+const keepOnPhone = (userId: string) => {
+  const { persister, stop } = createPersister();
+  const [unsubscribe] = persistQueryClient({
+    queryClient,
+    persister,
+    buster: userId,
+    maxAge: Infinity,
+    dehydrateOptions: { shouldDehydrateQuery: isWorthSaving },
+  });
+
+  return () => {
+    unsubscribe();
+    stop();
+  };
+};
+
+const forgetEverything = () => {
+  queryClient.clear();
+  removeSavedData();
+  void Image.clearMemoryCache();
+  void Image.clearDiskCache();
+};
+
+export const useOfflineCache = (signedOut: boolean, userId: string | null) => {
+  useEffect(() => {
+    if (signedOut) forgetEverything();
+  }, [signedOut]);
+
+  useEffect(() => {
+    if (userId) return keepOnPhone(userId);
+  }, [userId]);
+};

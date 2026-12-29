@@ -16,6 +16,8 @@ export const item = (overrides: Partial<Item> = {}): Item => ({
   price: 19.99,
   purchaseDate: '2026-02-28',
   notes: 'Dry clean',
+  timesWorn: 0,
+  lastWorn: null,
   createdAt: '2026-03-01T09:30:00.000Z',
   updatedAt: '2026-03-01T09:30:00.000Z',
   deletedAt: null,
