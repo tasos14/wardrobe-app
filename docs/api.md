@@ -106,6 +106,40 @@ Filters combine. `least_recently_worn` puts items never worn first, then orders 
 
 `nextCursor` is `null` on the last page. A cursor is opaque and works only with the `sort` that produced it; send the same filters with it.
 
+## Outfits
+
+| Endpoint                 | Success                                      |
+| ------------------------ | -------------------------------------------- |
+| `GET /v1/outfits`        | 200, `{ "outfits": [], "nextCursor": null }` |
+| `POST /v1/outfits`       | 201, the new outfit                          |
+| `GET /v1/outfits/:id`    | 200, the outfit                              |
+| `PATCH /v1/outfits/:id`  | 200, the changed outfit                      |
+| `DELETE /v1/outfits/:id` | 204, no body                                 |
+
+```json
+{
+  "id": "0b3d9a52-8f8e-4d55-9f57-1f0f4f2b9c10",
+  "name": "Office",
+  "items": [],
+  "incomplete": false,
+  "createdAt": "2026-03-01T09:30:00.000Z",
+  "updatedAt": "2026-03-01T09:30:00.000Z",
+  "deletedAt": null
+}
+```
+
+`items` holds whole items, as described above, ordered by category: top, bottom, one-piece, outer, shoes, accessory.
+
+`POST` needs `itemIds`, and takes an optional `name` of up to 100 characters. `PATCH` accepts either or both. `itemIds` replaces all the items. `name` can be `null`, and a blank name is stored as `null`.
+
+`itemIds` holds from 1 to 100 different items. Each must belong to the signed-in user and not be deleted, or the request fails with `validation_failed` and `Unknown item`. Together they must make a valid outfit: either one top and one bottom, or one one-piece; exactly one pair of shoes; and any number of outer layers and accessories. `outfitProblems` in `packages/shared` holds this rule for both the app and the API.
+
+`incomplete` is `true` when an item in the outfit has been deleted, or when a later change of an item's category leaves the outfit invalid. Sending a valid `itemIds` replaces the missing piece. An incomplete outfit can still be renamed.
+
+`DELETE` sets `deletedAt` and keeps the outfit. A deleted outfit is left out of lists and cannot be changed or deleted again, but `GET /v1/outfits/:id` still returns it.
+
+The list is newest first and takes `limit` and `cursor` as items do. `occasion` keeps the outfits in which every item except accessories suits that occasion.
+
 ## Errors
 
 ```json

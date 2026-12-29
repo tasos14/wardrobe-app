@@ -138,6 +138,9 @@ const en = {
   errorLoadItems: 'Could not load your clothes. Check your connection and try again.',
   errorLoadItem: 'Could not load this item. Check your connection and try again.',
   errorUnknown: 'Something went wrong. Please try again.',
+  'outfitProblem.repeated_item': 'Each item can be used only once.',
+  'outfitProblem.top_and_bottom_or_one_piece': 'Choose one top and one bottom, or one one-piece.',
+  'outfitProblem.one_pair_of_shoes': 'Choose exactly one pair of shoes.',
 } as const;
 
 export type TranslationKey = keyof typeof en;

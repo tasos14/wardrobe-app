@@ -13,6 +13,7 @@ import {
 } from './errors';
 import { itemRoutes } from './items/routes';
 import { loggerOptions, type LoggerSettings } from './logging';
+import { outfitRoutes } from './outfits/routes';
 import { uploadRoutes } from './photos/routes';
 import { createPhotoStore } from './photos/store';
 import { ensureProfile } from './profile/repository';
@@ -71,6 +72,7 @@ export const buildApp = (options: AppOptions) => {
         });
         profileRoutes(v1, database);
         itemRoutes(v1, database, photoStore);
+        outfitRoutes(v1, database, photoStore);
         uploadRoutes(v1, photoStore);
         for (const routes of options.routes ?? []) v1.register(routes);
         done();

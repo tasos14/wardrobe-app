@@ -41,10 +41,10 @@ const photoPathSchema = z
   .refine(hasNoNulCharacter, 'Invalid characters')
   .refine((path) => path.split('/').every(isFolderOrFileName), 'Invalid path');
 
-const textSchema = (maxLength: number) =>
+export const textSchema = (maxLength: number) =>
   z.string().trim().max(maxLength).refine(hasNoNulCharacter, 'Invalid characters');
 
-const optionalTextSchema = (maxLength: number) =>
+export const optionalTextSchema = (maxLength: number) =>
   textSchema(maxLength)
     .transform((text) => text || null)
     .nullable()
