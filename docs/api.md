@@ -28,6 +28,24 @@ The user ID comes from the token. A profile is created on the user's first reque
 
 `city` and `reminderTime` can be `null`. Unknown fields are rejected.
 
+## Uploads
+
+`POST /v1/uploads` takes `{ "contentType": "image/jpeg" }`, or `image/png` or `image/webp`, and returns 201:
+
+```json
+{
+  "path": "<user id>/<random id>.jpg",
+  "url": "<SUPABASE_URL>/storage/v1/object/upload/sign/photos/<path>?token=...",
+  "expiresAt": "2026-03-01T11:30:00.000Z"
+}
+```
+
+Send the file to `url` with `PUT`, then give `path` to `POST` or `PATCH /v1/items`. The link stores one file at that path and works for 2 hours, the lifetime Supabase fixes for upload links. A file can have up to 10 MB.
+
+The origin of every photo link is the API's `SUPABASE_URL`. A phone can reach a local Supabase at another address, so the app keeps the path and query and uses its own `EXPO_PUBLIC_SUPABASE_URL` (`onSupabase` in `apps/mobile/src/photos/uploadPhoto.ts`). Do the same when showing a photo.
+
+A file in the `photos` bucket that no item refers to, deleted items included, is removed once it is 24 hours old. `apps/api/src/photos/cleanup.ts` runs when the API starts and every hour after.
+
 ## Items
 
 | Endpoint               | Success                                    |
@@ -47,6 +65,8 @@ The user ID comes from the token. A profile is created on the user's first reque
   "occasions": ["work", "casual"],
   "originalPhotoPath": "<user id>/shirt.jpg",
   "cutoutPhotoPath": null,
+  "originalPhotoUrl": "<signed link>",
+  "cutoutPhotoUrl": null,
   "brand": "Acme",
   "price": 19.99,
   "purchaseDate": "2026-02-28",
@@ -60,6 +80,8 @@ The user ID comes from the token. A profile is created on the user's first reque
 `POST` needs `category`, `color`, `warmth`, `occasions` and `originalPhotoPath`. `PATCH` accepts any part of an item except `id` and the timestamps. `cutoutPhotoPath`, `brand`, `price`, `purchaseDate` and `notes` can be `null`, and blank `brand` or `notes` are stored as `null`. `brand` has up to 100 characters and `notes` up to 2000. `price` has at most two decimal places.
 
 A photo path must start with the signed-in user's ID and name a file that exists in the `photos` bucket. Otherwise the request fails with `validation_failed`, with the same message whether or not another user has that file.
+
+`originalPhotoUrl` and `cutoutPhotoUrl` are signed links for showing the photos, the only way to read the private bucket. A link works for at most an hour and at least 30 minutes from the response that carries it. The API reuses a link for half an hour so the app can cache the image. A link is `null` when there is no photo, the file no longer exists or storage cannot sign it; the request still succeeds and the failure is logged.
 
 `DELETE` sets `deletedAt` and keeps the item and its photos. A deleted item is left out of lists and cannot be changed or deleted again, but `GET /v1/items/:id` still returns it so that wear history can show it.
 

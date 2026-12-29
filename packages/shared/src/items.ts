@@ -78,6 +78,8 @@ export const itemSchema = z.object({
   occasions: z.array(occasionSchema),
   originalPhotoPath: z.string(),
   cutoutPhotoPath: z.string().nullable(),
+  originalPhotoUrl: z.url().nullable(),
+  cutoutPhotoUrl: z.url().nullable(),
   brand: z.string().nullable(),
   price: z.number().nullable(),
   purchaseDate: z.string().nullable(),

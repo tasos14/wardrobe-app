@@ -3,7 +3,8 @@ import { and, arrayContains, eq, getTableColumns, ilike, isNull, max, or, sql } 
 import type { Database } from '../database/connection';
 import { items, wearLogItems, wearLogs } from '../database/schema';
 import { decodeCursor, encodeCursor } from './cursor';
-import { toItem } from './item';
+import type { PhotoStore } from '../photos/store';
+import { toItems } from './item';
 
 const createdAtKey = sql<string>`to_char(${items.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
@@ -87,6 +88,7 @@ const sorts = { newest, least_recently_worn: leastRecentlyWorn };
 
 export const listItems = async (
   database: Database,
+  store: PhotoStore,
   userId: string,
   query: ListItemsQuery,
 ): Promise<ItemList> => {
@@ -94,7 +96,10 @@ export const listItems = async (
   const page = found.slice(0, query.limit);
 
   return {
-    items: page.map(({ row }) => toItem(row)),
+    items: await toItems(
+      store,
+      page.map(({ row }) => row),
+    ),
     nextCursor: found.length > page.length ? encodeCursor(page.at(-1)!.cursor) : null,
   };
 };

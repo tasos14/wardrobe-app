@@ -13,12 +13,15 @@ import {
 } from './errors';
 import { itemRoutes } from './items/routes';
 import { loggerOptions, type LoggerSettings } from './logging';
+import { uploadRoutes } from './photos/routes';
+import { createPhotoStore } from './photos/store';
 import { ensureProfile } from './profile/repository';
 import { profileRoutes } from './profile/routes';
 
 export interface AppOptions {
   supabaseUrl: string;
   databaseUrl: string;
+  supabaseServiceKey: string;
   rateLimit?: number;
   logger?: LoggerSettings;
   routes?: FastifyPluginCallback[];
@@ -35,6 +38,9 @@ export const buildApp = (options: AppOptions) => {
     return503OnClosing: false,
   });
   const database = connectDatabase(options.databaseUrl);
+  const photoStore = createPhotoStore(options.supabaseUrl, options.supabaseServiceKey, (error) =>
+    app.log.error({ err: error }, 'photo signing failed'),
+  );
   const verifyToken = createTokenVerifier(options.supabaseUrl);
 
   app.decorateRequest('userId', '');
@@ -64,7 +70,8 @@ export const buildApp = (options: AppOptions) => {
           await ensureProfile(database, request.userId);
         });
         profileRoutes(v1, database);
-        itemRoutes(v1, database);
+        itemRoutes(v1, database, photoStore);
+        uploadRoutes(v1, photoStore);
         for (const routes of options.routes ?? []) v1.register(routes);
         done();
       },

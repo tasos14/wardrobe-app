@@ -68,13 +68,16 @@ cp apps/api/.env.example apps/api/.env
 pnpm api
 ```
 
+While it runs, the API deletes uploads that no item has used for 24 hours. It does this at start and then every hour.
+
 In another terminal, `curl http://localhost:3000/health` returns `{"status":"ok"}`.
 
-| Variable       | Meaning                                   |
-| -------------- | ----------------------------------------- |
-| `SUPABASE_URL` | Supabase project that issues the tokens   |
-| `DATABASE_URL` | PostgreSQL connection string              |
-| `HOST`, `PORT` | Address the API listens on, both optional |
+| Variable               | Meaning                                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`         | Supabase project that issues the tokens                                                             |
+| `DATABASE_URL`         | PostgreSQL connection string                                                                        |
+| `SUPABASE_SERVICE_KEY` | Service key, used to sign photo links. Can stay empty for a local Supabase. Never put it in the app |
+| `HOST`, `PORT`         | Address the API listens on, both optional                                                           |
 
 The values in `.env.example` are those of the local Supabase. See [docs/api.md](docs/api.md) for authentication, errors, limits and logging.
 
@@ -119,6 +122,8 @@ pnpm mobile
 Build again with `pnpm android` after pulling a change that adds a native library or edits `apps/mobile/app.json`. Restart the development server after editing `.env`.
 
 Sign in with any email address and [read the code](#read-local-emails). Settings, in the header, shows whether the app can reach the API.
+
+"Add photo", on the Closet tab, takes or chooses a photo, shows it beside its cutout and uploads it. Until clothes can be added from the app, the upload belongs to no item and is deleted after 24 hours.
 
 In a development build, Settings also has "Test background removal", which shows a photo beside its cutout. Use a real phone with Google Play services: the model is downloaded on first use. See [docs/decisions/background-removal.md](docs/decisions/background-removal.md).
 

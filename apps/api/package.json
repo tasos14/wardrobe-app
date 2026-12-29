@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fastify/rate-limit": "^11.3.1",
+    "@supabase/supabase-js": "^2.121.0",
     "@wardrobe/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.10",
@@ -20,7 +21,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@supabase/supabase-js": "^2.121.0",
     "@types/node": "^24.19.5"
   }
 }
