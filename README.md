@@ -80,6 +80,15 @@ The values in `.env.example` are those of the local Supabase. See [docs/api.md](
 
 ## Run the app
 
+On macOS, one command does everything below for a phone connected by USB:
+
+```sh
+pnpm phone setup
+pnpm phone
+```
+
+Run `setup` once; it installs Java and the Android tools. See [factory/README.md](factory/README.md#test-on-your-phone). To do it by hand instead:
+
 With the database and the API running, create the app's settings:
 
 ```sh
@@ -110,6 +119,8 @@ pnpm mobile
 Build again with `pnpm android` after pulling a change that adds a native library or edits `apps/mobile/app.json`. Restart the development server after editing `.env`.
 
 Sign in with any email address and [read the code](#read-local-emails). Settings, in the header, shows whether the app can reach the API.
+
+In a development build, Settings also has "Test background removal", which shows a photo beside its cutout. Use a real phone with Google Play services: the model is downloaded on first use. See [docs/decisions/background-removal.md](docs/decisions/background-removal.md).
 
 ## Reach the local API and Supabase
 

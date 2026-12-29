@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { checkServer } from '../api';
@@ -44,6 +45,13 @@ export default function SettingsScreen() {
       <View style={styles.status}>
         <ServerStatus />
       </View>
+      {__DEV__ && (
+        <Button
+          variant="link"
+          label={t('testBackgroundRemoval')}
+          onPress={() => router.push('/background-removal')}
+        />
+      )}
       <Button
         label={t(signingOut ? 'signingOut' : 'signOut')}
         disabled={signingOut}

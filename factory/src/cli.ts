@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { claudeAgent } from "./agent.ts";
-import { fetchBase, isClean, removeWorktree } from "./git.ts";
+import { androidEnv } from "./android.ts";
+import { fetchBase, isClean, mainFolder, removeWorktree } from "./git.ts";
 import { gitHub } from "./github.ts";
 import { capture, runCommand, stopRunning } from "./process.ts";
 import { buildPrompt } from "./prompts.ts";
@@ -27,10 +28,12 @@ Options for run:
   --answer "<text>"           answer the factory's question and continue
   --restart                   discard the local work on an issue and start over`;
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
+const root = mainFolder(fileURLToPath(new URL("../../", import.meta.url)));
 const config: Config = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf8"));
 
 class Refused extends Error {}
+
+Object.assign(process.env, androidEnv());
 
 function doctor(): number {
   const [major, minor] = process.versions.node.split(".").map(Number);
@@ -41,8 +44,8 @@ function doctor(): number {
     ["Claude Code", capture("claude", ["--version"], root).code === 0, "install Claude Code and sign in"],
     ["GitHub sign-in", capture("gh", ["auth", "status"], root).code === 0, "run: gh auth login"],
     ["Docker is running", capture("docker", ["info"], root).code === 0, "start Docker Desktop (needed from issue 2)"],
-    ["Java", capture("java", ["-version"], root).code === 0, "install Android Studio and put its Java on PATH (needed to build the app)"],
-    ["Android SDK", existsSync(process.env.ANDROID_HOME ?? ""), "install Android Studio and set ANDROID_HOME (needed to build the app)"],
+    ["Java", capture("java", ["-version"], root).code === 0, "run: pnpm phone setup (needed to build the app)"],
+    ["Android SDK", existsSync(process.env.ANDROID_HOME ?? ""), "run: pnpm phone setup (needed to build the app)"],
     ["Factory files are committed", isClean(root), "commit your changes; runs start from the pushed base branch"],
   ];
   for (const [name, ok, fix] of checks) console.log(`${ok ? "ok     " : "MISSING"} ${name}${ok ? "" : `: ${fix}`}`);
