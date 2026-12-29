@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
 import { capture } from "./process.ts";
 import type { Config } from "./types.ts";
@@ -34,8 +34,17 @@ export function addWorktree(root: string, path: string, branch: string, start: s
   git(root, "worktree", "add", "--quiet", "--no-track", "-b", branch, path, start);
 }
 
+const isWorktree = (root: string, path: string): boolean =>
+  git(root, "worktree", "list", "--porcelain").split("\n").includes(`worktree ${realpathSync(path)}`);
+
 export function removeWorktree(root: string, path: string, branch: string): void {
-  if (existsSync(path)) git(root, "worktree", "remove", "--force", path);
+  if (existsSync(path)) {
+    const removed = capture("git", ["worktree", "remove", "--force", path], root);
+    if (existsSync(path)) {
+      if (isWorktree(root, path)) throw new GitError(`${path} could not be removed: ${removed.errors.trim()}`);
+      rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  }
   git(root, "worktree", "prune");
   if (branchExists(root, branch)) git(root, "branch", "-D", branch);
 }
