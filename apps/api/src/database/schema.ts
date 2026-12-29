@@ -59,4 +59,5 @@ export const wearLogItems = pgTable('wear_log_items', {
 export const storageObjects = pgSchema('storage').table('objects', {
   bucketId: text('bucket_id').notNull(),
   name: text('name').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }),
 });

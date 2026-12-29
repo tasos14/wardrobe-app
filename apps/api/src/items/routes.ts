@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Database } from '../database/connection';
 import { notFound } from '../errors';
+import type { PhotoStore } from '../photos/store';
 import { validate } from '../validation';
 import { listItems } from './list';
 import { createItem, deleteItem, findItem, updateItem } from './repository';
@@ -15,14 +16,15 @@ const itemId = ({ id }: ItemRoute['Params']) => {
   return result.data;
 };
 
-export const itemRoutes = (app: FastifyInstance, database: Database) => {
+export const itemRoutes = (app: FastifyInstance, database: Database, store: PhotoStore) => {
   app.get('/items', (request) =>
-    listItems(database, request.userId, validate(listItemsQuerySchema, request.query)),
+    listItems(database, store, request.userId, validate(listItemsQuerySchema, request.query)),
   );
 
   app.post('/items', async (request, reply) => {
     const item = await createItem(
       database,
+      store,
       request.userId,
       validate(createItemSchema, request.body),
     );
@@ -30,12 +32,13 @@ export const itemRoutes = (app: FastifyInstance, database: Database) => {
   });
 
   app.get<ItemRoute>('/items/:id', (request) =>
-    findItem(database, request.userId, itemId(request.params)),
+    findItem(database, store, request.userId, itemId(request.params)),
   );
 
   app.patch<ItemRoute>('/items/:id', (request) =>
     updateItem(
       database,
+      store,
       request.userId,
       itemId(request.params),
       validate(updateItemSchema, request.body),

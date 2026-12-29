@@ -2,8 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { Database } from '../database/connection';
 import { storageObjects } from '../database/schema';
 import { validationFailed } from '../errors';
-
-const bucket = 'photos';
+import { photoBucket } from '../photos/store';
 
 export interface PhotoPaths {
   originalPhotoPath?: string;
@@ -15,7 +14,7 @@ const storedNames = async (database: Database, paths: string[]) => {
   const rows = await database
     .select({ name: storageObjects.name })
     .from(storageObjects)
-    .where(and(eq(storageObjects.bucketId, bucket), inArray(storageObjects.name, paths)));
+    .where(and(eq(storageObjects.bucketId, photoBucket), inArray(storageObjects.name, paths)));
   return new Set(rows.map(({ name }) => name));
 };
 

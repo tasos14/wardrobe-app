@@ -1,26 +1,16 @@
-import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../components/Button';
 import { Body, ErrorMessage } from '../components/Text';
 import { createCutout, type CutoutResult } from '../cutout/createCutout';
 import { t, type TranslationKey } from '../i18n';
+import { pickPhoto, type PhotoSource } from '../photos/pickPhoto';
 import { spacing, useThemeColors } from '../theme';
-
-type Source = 'camera' | 'library';
 
 interface Attempt {
   photoUri: string;
   outcome: (CutoutResult & { milliseconds: number }) | null;
 }
-
-const pickerOptions: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
-
-const pickPhoto = async (source: Source) => {
-  if (source === 'library') return ImagePicker.launchImageLibraryAsync(pickerOptions);
-  const { granted } = await ImagePicker.requestCameraPermissionsAsync();
-  return granted ? ImagePicker.launchCameraAsync(pickerOptions) : 'denied';
-};
 
 function Photo({ label, uri }: { label: string; uri?: string }) {
   const colors = useThemeColors();
@@ -64,13 +54,12 @@ export default function BackgroundRemovalScreen() {
     setBusy(false);
   };
 
-  const start = (source: Source) =>
+  const start = (source: PhotoSource) =>
     whileBusy(async () => {
       try {
         const picked = await pickPhoto(source);
         if (picked === 'denied') return setError('errorCameraDenied');
-        const photoUri = picked.assets?.[0]?.uri;
-        if (photoUri) await process(photoUri);
+        if (picked) await process(picked);
       } catch {
         setError('errorPhotoPicker');
       }

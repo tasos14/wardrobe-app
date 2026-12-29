@@ -34,6 +34,8 @@ Risks:
 
 For issue 6: the cutout is a PNG trimmed to the subject, saved in the app's files folder under the photo's file name, and nothing deletes it. The library handles one photo at a time.
 
+The app resizes the photo to 1600px before cutting it out, and saves the cutout as WebP to keep its transparency.
+
 `apps/mobile/plugins/withMlKitModels.js` merges the model list with the one the development launcher declares (`barcode_ui`). Without it the two values conflict when Android manifests are merged.
 
 ## Run the test
