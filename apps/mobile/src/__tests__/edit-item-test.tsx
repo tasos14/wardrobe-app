@@ -1,5 +1,6 @@
 import { removeBackground } from '@six33/react-native-bg-removal';
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Alert, Image, type AlertButton } from 'react-native';
 import { press, resetApp, signIn, startApp, type } from '../testing/app';
@@ -40,6 +41,19 @@ const deletions = () => server.requestsTo(itemPath).filter(({ method }) => metho
 
 const answer = (text: string) =>
   act(async () => buttons.find((button) => button.text === text)!.onPress?.());
+
+const holdDeletion = () => {
+  const respond = jest.mocked(fetch).getMockImplementation()!;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  jest.mocked(fetch).mockImplementation(async (input, init) => {
+    if (init?.method === 'DELETE') await held;
+    return respond(input, init);
+  });
+  return () => act(async () => release());
+};
 
 beforeEach(() => {
   uploads = fakeUploads();
@@ -176,6 +190,42 @@ describe('editing clothes', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Could not delete/);
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy();
+  });
+
+  it('leaves the next screen alone when a slow delete finishes after leaving', async () => {
+    const otherId = '6f6f5a3e-0000-4000-8000-0000000000b2';
+    const other = item({ id: otherId, category: 'shoes', brand: null });
+    stored = [item(), other];
+    server.on(`/v1/items/${otherId}`, () => ok(other));
+    await openItem();
+    const finishDeletion = holdDeletion();
+    await press('Delete item');
+    await answer('Delete');
+    await act(async () => router.back());
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit Shoes, Navy' }));
+    await screen.findByRole('button', { name: 'Save changes' });
+    await press('Optional details');
+    await type('Notes', 'Typed on other item');
+
+    await finishDeletion();
+
+    expect(deletions()).toHaveLength(1);
+    expect(screen).toHavePathname(`/items/${otherId}`);
+    expect(screen.getByLabelText('Notes').props.value).toBe('Typed on other item');
+  });
+
+  it('does not allow saving while a delete is running', async () => {
+    await openItem();
+    const finishDeletion = holdDeletion();
+    await press('Delete item');
+    await answer('Delete');
+
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    await press('Save changes');
+    await finishDeletion();
+
+    expect(changes()).toHaveLength(0);
+    expect(screen).toHavePathname('/closet');
   });
 
   it('offers a retry when the item cannot be loaded', async () => {

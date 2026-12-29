@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Item } from '@wardrobe/shared';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
 import { ApiError } from '../api';
 import { t, type TranslationKey } from '../i18n';
@@ -11,6 +11,7 @@ import { onSupabase } from '../photos/uploadPhoto';
 import { useCapture, type Capture } from '../photos/useCapture';
 import { useUpload } from '../photos/useUpload';
 import { spacing, useThemeColors } from '../theme';
+import { useMounted } from '../useMounted';
 import { Button } from './Button';
 import { ItemFields, OptionalFields } from './ItemFields';
 import { PhotoCapture, readyCutout } from './PhotoCapture';
@@ -39,17 +40,6 @@ const useSuggestedColor = (capture: Capture | null, useOriginal: boolean) => {
   return data ?? null;
 };
 
-const useMounted = () => {
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  return mounted;
-};
-
 const detailErrors: TranslationKey[] = ['errorPrice', 'errorPurchaseDate'];
 
 const failureOf = (error: unknown): TranslationKey =>
@@ -69,6 +59,7 @@ interface ItemFormProps {
   item?: Item;
   notice?: TranslationKey;
   actions: SaveAction[];
+  busy?: boolean;
   save: (changes: ItemChanges) => Promise<Item>;
   children?: ReactNode;
 }
@@ -88,7 +79,7 @@ function CurrentPhoto({ item }: { item: Item }) {
   );
 }
 
-export function ItemForm({ item, notice, actions, save, children }: ItemFormProps) {
+export function ItemForm({ item, notice, actions, busy = false, save, children }: ItemFormProps) {
   const colors = useThemeColors();
   const camera = useCapture();
   const { fraction, upload, forget } = useUpload();
@@ -170,7 +161,7 @@ export function ItemForm({ item, notice, actions, save, children }: ItemFormProp
             key={action.label}
             variant={action.variant}
             label={t(action.label)}
-            disabled={saving || preparing}
+            disabled={saving || preparing || busy}
             onPress={() => void submit(action)}
           />
         ))}

@@ -9,18 +9,20 @@ import { LoadingState } from '../../components/LoadingState';
 import { ErrorMessage } from '../../components/Text';
 import { t } from '../../i18n';
 import { useItem, useItemChanges } from '../../items/queries';
+import { useMounted } from '../../useMounted';
 
 function EditItem({ item }: { item: Item }) {
   const { update, remove } = useItemChanges();
   const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
+  const mounted = useMounted();
 
   const deleteNow = async () => {
     setDeleting(true);
     setFailed(false);
     try {
       await remove(item.id);
-      router.back();
+      if (mounted.current) router.back();
     } catch {
       setFailed(true);
       setDeleting(false);
@@ -36,6 +38,7 @@ function EditItem({ item }: { item: Item }) {
   return (
     <ItemForm
       item={item}
+      busy={deleting}
       save={(changes) => update(item.id, changes)}
       actions={[{ label: 'saveChanges', onSaved: () => router.back() }]}
     >
