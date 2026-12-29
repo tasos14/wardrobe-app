@@ -28,6 +28,58 @@ The user ID comes from the token. A profile is created on the user's first reque
 
 `city` and `reminderTime` can be `null`. Unknown fields are rejected.
 
+## Items
+
+| Endpoint               | Success                                    |
+| ---------------------- | ------------------------------------------ |
+| `GET /v1/items`        | 200, `{ "items": [], "nextCursor": null }` |
+| `POST /v1/items`       | 201, the new item                          |
+| `GET /v1/items/:id`    | 200, the item                              |
+| `PATCH /v1/items/:id`  | 200, the changed item                      |
+| `DELETE /v1/items/:id` | 204, no body                               |
+
+```json
+{
+  "id": "6f1d0c9e-4a53-4f0e-9a43-6f6f0b7a2d11",
+  "category": "top",
+  "color": "navy",
+  "warmth": "light",
+  "occasions": ["work", "casual"],
+  "originalPhotoPath": "<user id>/shirt.jpg",
+  "cutoutPhotoPath": null,
+  "brand": "Acme",
+  "price": 19.99,
+  "purchaseDate": "2026-02-28",
+  "notes": null,
+  "createdAt": "2026-03-01T09:30:00.000Z",
+  "updatedAt": "2026-03-01T09:30:00.000Z",
+  "deletedAt": null
+}
+```
+
+`POST` needs `category`, `color`, `warmth`, `occasions` and `originalPhotoPath`. `PATCH` accepts any part of an item except `id` and the timestamps. `cutoutPhotoPath`, `brand`, `price`, `purchaseDate` and `notes` can be `null`, and blank `brand` or `notes` are stored as `null`. `brand` has up to 100 characters and `notes` up to 2000. `price` has at most two decimal places.
+
+A photo path must start with the signed-in user's ID and name a file that exists in the `photos` bucket. Otherwise the request fails with `validation_failed`, with the same message whether or not another user has that file.
+
+`DELETE` sets `deletedAt` and keeps the item and its photos. A deleted item is left out of lists and cannot be changed or deleted again, but `GET /v1/items/:id` still returns it so that wear history can show it.
+
+### Listing
+
+| Parameter  | Meaning                                         |
+| ---------- | ----------------------------------------------- |
+| `q`        | Text found in `brand` or `notes`, ignoring case |
+| `category` | One category                                    |
+| `color`    | One colour                                      |
+| `warmth`   | One warmth                                      |
+| `occasion` | Items whose `occasions` include it              |
+| `sort`     | `newest` (default) or `least_recently_worn`     |
+| `limit`    | Page size from 1 to 100, 30 by default          |
+| `cursor`   | `nextCursor` of the previous page               |
+
+Filters combine. `least_recently_worn` puts items never worn first, then orders by the last wear date, oldest first; ties go to the item added first.
+
+`nextCursor` is `null` on the last page. A cursor is opaque and works only with the `sort` that produced it; send the same filters with it.
+
 ## Errors
 
 ```json

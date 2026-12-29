@@ -1,4 +1,15 @@
-import { doublePrecision, pgTable, text, time, timestamp, uuid } from 'drizzle-orm/pg-core';
+import type { Item } from '@wardrobe/shared';
+import {
+  date,
+  doublePrecision,
+  numeric,
+  pgSchema,
+  pgTable,
+  text,
+  time,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 export const profiles = pgTable('profiles', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -12,4 +23,40 @@ export const profiles = pgTable('profiles', {
   cityLat: doublePrecision('city_lat'),
   cityLon: doublePrecision('city_lon'),
   reminderTime: time('reminder_time'),
+});
+
+export const items = pgTable('items', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  userId: uuid('user_id').notNull(),
+  category: text('category').$type<Item['category']>().notNull(),
+  color: text('color').$type<Item['color']>().notNull(),
+  warmth: text('warmth').$type<Item['warmth']>().notNull(),
+  occasions: text('occasions').array().$type<Item['occasions']>().notNull(),
+  brand: text('brand'),
+  price: numeric('price', { precision: 12, scale: 2, mode: 'number' }),
+  purchaseDate: date('purchase_date'),
+  notes: text('notes'),
+  originalPhotoPath: text('original_photo_path').notNull(),
+  cutoutPhotoPath: text('cutout_photo_path'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});
+
+export const wearLogs = pgTable('wear_logs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull(),
+  wornOn: date('worn_on').notNull(),
+});
+
+export const wearLogItems = pgTable('wear_log_items', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull(),
+  wearLogId: uuid('wear_log_id').notNull(),
+  itemId: uuid('item_id').notNull(),
+});
+
+export const storageObjects = pgSchema('storage').table('objects', {
+  bucketId: text('bucket_id').notNull(),
+  name: text('name').notNull(),
 });

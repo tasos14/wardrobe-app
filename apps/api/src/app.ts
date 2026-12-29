@@ -11,6 +11,7 @@ import {
   notFound,
   rateLimited,
 } from './errors';
+import { itemRoutes } from './items/routes';
 import { loggerOptions, type LoggerSettings } from './logging';
 import { ensureProfile } from './profile/repository';
 import { profileRoutes } from './profile/routes';
@@ -63,6 +64,7 @@ export const buildApp = (options: AppOptions) => {
           await ensureProfile(database, request.userId);
         });
         profileRoutes(v1, database);
+        itemRoutes(v1, database);
         for (const routes of options.routes ?? []) v1.register(routes);
         done();
       },
