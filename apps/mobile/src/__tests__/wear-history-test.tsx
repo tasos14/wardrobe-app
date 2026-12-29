@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Alert, AppState } from 'react-native';
 import type { WearLog } from '@wardrobe/shared';
@@ -148,6 +149,108 @@ describe('wearing a saved outfit', () => {
       await press('Undo: Office');
 
       await expectToBeOfferedAgain();
+    });
+  });
+
+  describe('once the entry has changed in history', () => {
+    const logThenOpenHistory = async () => {
+      let entries: WearLog[] = [];
+      serveOutfit();
+      server.on('/v1/wear-logs', ({ method }) => {
+        if (method !== 'POST') return ok({ wearLogs: entries, nextCursor: null });
+        entries = [wearLog({ wornOn: today() })];
+        return created(entries[0]);
+      });
+      server.on(logPath, ({ method, body }) => {
+        if (method === 'DELETE') {
+          entries = [];
+          return { status: 204, body: null };
+        }
+        const moved = body.wornOn as string | undefined;
+        const kept = body.itemIds as string[];
+        const [entry] = entries;
+        const changed = kept.length !== entry!.items.length;
+        entries = [
+          {
+            ...entry!,
+            ...(moved && { wornOn: moved }),
+            ...(changed && {
+              source: 'manual',
+              outfitId: null,
+              items: entry!.items.filter(({ id }) => kept.includes(id)),
+            }),
+          },
+        ];
+        return ok(entries[0]);
+      });
+      await openOutfits();
+      await press('Wear today: Office');
+      await screen.findByRole('button', { name: 'Undo: Office' });
+      await press('History');
+      await screen.findByRole('button', { name: /^Edit entry/ });
+    };
+
+    const editEntry = async (change: () => Promise<void>) => {
+      await fireEvent.press(screen.getByRole('button', { name: /^Edit entry/ }));
+      await screen.findByRole('button', { name: 'Save' });
+      await change();
+      await press('Save');
+      await wait(100);
+    };
+
+    const goBack = async () => {
+      await act(async () => router.back());
+      await wait(100);
+    };
+
+    const expectToBeOfferedAgain = async () => {
+      expect(screen.queryByText('✓ Logged for today')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Undo: Office' })).toBeNull();
+      await press('Wear today: Office');
+      expect(writes('/v1/wear-logs', 'POST')).toHaveLength(2);
+    };
+
+    it('offers the outfit again when the entry moved to another date', async () => {
+      await logThenOpenHistory();
+      await editEntry(() => type('Date worn (YYYY-MM-DD)', '2026-01-04'));
+
+      await goBack();
+
+      await expectToBeOfferedAgain();
+      expect(writes(logPath, 'DELETE')).toHaveLength(0);
+    });
+
+    it('offers the outfit again when the entry no longer records the outfit', async () => {
+      await logThenOpenHistory();
+      await editEntry(() => press('Remove Top, Navy, Shirt'));
+
+      await goBack();
+
+      await expectToBeOfferedAgain();
+      expect(writes(logPath, 'DELETE')).toHaveLength(0);
+    });
+
+    it('offers the outfit again when the entry was deleted', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      await logThenOpenHistory();
+      await fireEvent.press(screen.getByRole('button', { name: /^Delete entry/ }));
+      await act(async () =>
+        alert.mock.calls[0]![2]!.find(({ text }) => text === 'Delete')!.onPress!(),
+      );
+      await screen.findByText('No history yet');
+
+      await goBack();
+
+      await expectToBeOfferedAgain();
+    });
+
+    it('stays logged when the entry is saved unchanged', async () => {
+      await logThenOpenHistory();
+      await editEntry(async () => {});
+
+      await goBack();
+
+      expect(screen.getByRole('button', { name: 'Undo: Office' })).toBeTruthy();
     });
   });
 

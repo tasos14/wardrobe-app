@@ -1,12 +1,12 @@
-import type { Outfit } from '@wardrobe/shared';
+import type { Outfit, WearLog } from '@wardrobe/shared';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { ConnectionError } from '../api';
 import { t, type TranslationKey } from '../i18n';
 import { spacing } from '../theme';
 import { today, utcOffsetMinutes } from '../wearLogs/days';
-import { useWearLogChanges } from '../wearLogs/queries';
+import { onWearLogChanged, useWearLogChanges } from '../wearLogs/queries';
 import { Button } from './Button';
 import { Body, ErrorMessage } from './Text';
 
@@ -17,11 +17,24 @@ interface TodaysLog {
   wornOn: string;
 }
 
+const stillRecords = (updated: WearLog | null, { wornOn }: TodaysLog) =>
+  updated?.wornOn === wornOn && updated.outfitId !== null;
+
 const useTodaysLog = () => {
   const [logged, setLogged] = useState<TodaysLog | null>(null);
 
   const forgetEarlierDay = useCallback(
     () => setLogged((current) => (current?.wornOn === today() ? current : null)),
+    [],
+  );
+
+  useEffect(
+    () =>
+      onWearLogChanged((id, updated) =>
+        setLogged((current) =>
+          current?.id === id && !stillRecords(updated, current) ? null : current,
+        ),
+      ),
     [],
   );
 
@@ -78,10 +91,7 @@ const useWearToday = (outfitId: string) => {
   const undo = ({ id, wornOn }: TodaysLog) => {
     if (wornOn !== today()) return forgetEarlierDay();
     return attempt(
-      async () => {
-        await remove(id);
-        setLogged(null);
-      },
+      () => remove(id),
       () => 'errorUndo',
     );
   };
