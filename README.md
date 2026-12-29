@@ -125,7 +125,9 @@ Sign in with any email address and [read the code](#read-local-emails). Settings
 
 "Add item", on the Closet tab, takes or chooses a photo, shows it beside its cutout and saves it with the item's details. The photo is uploaded when you save. The Closet tab shows the clothes as a photo grid that loads more as you scroll, with search and filters. Tap an item to see its details, then "Edit item" to change it, replace its photo or delete it.
 
-The app keeps the clothes it has loaded, and their photos, on the phone, so they can be viewed without a connection. Search and filters need one. Signing out removes both.
+"New outfit", on the Outfits tab, puts together a top and bottom or a one-piece, shoes, outer layers and accessories. Each slot opens the closet at that category. Tap a saved outfit to edit, duplicate or delete it. An outfit with a deleted or missing piece is marked "Incomplete" and offers to replace it.
+
+The app keeps the clothes and outfits it has loaded, and their photos, on the phone, so they can be viewed without a connection. Search, filters and saving need one. Signing out removes them all.
 
 In a development build, Settings also has "Test background removal", which shows a photo beside its cutout. Use a real phone with Google Play services: the model is downloaded on first use. See [docs/decisions/background-removal.md](docs/decisions/background-removal.md).
 

@@ -8,6 +8,9 @@ const localDate = (timestamp: string) => {
   return [date.getFullYear(), twoDigits(date.getMonth() + 1), twoDigits(date.getDate())].join('-');
 };
 
+export const nameOf = ({ category, color, brand }: Item) =>
+  [t(`category.${category}`), t(`color.${color}`), brand].filter(Boolean).join(', ');
+
 export const detailsOf = (item: Item): [TranslationKey, string][] => [
   ['categoryLabel', t(`category.${item.category}`)],
   ['colorLabel', t(`color.${item.color}`)],

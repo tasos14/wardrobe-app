@@ -3,10 +3,14 @@ import {
   healthResponseSchema,
   itemListSchema,
   itemSchema,
+  outfitListSchema,
+  outfitSchema,
   uploadSchema,
   type ItemFilters,
   type ItemUpdate,
   type NewItem,
+  type NewOutfit,
+  type OutfitUpdate,
   type PhotoContentType,
 } from '@wardrobe/shared';
 import { apiUrl } from './config';
@@ -77,4 +81,29 @@ export const updateItem = async (accessToken: string, id: string, update: ItemUp
 
 export const deleteItem = async (accessToken: string, id: string) => {
   await request(accessToken, `/items/${id}`, 'DELETE');
+};
+
+export const listOutfits = async (accessToken: string, cursor: string | null) => {
+  const query = cursor ? `?${new URLSearchParams({ cursor }).toString()}` : '';
+  const response = await request(accessToken, `/outfits${query}`);
+  return outfitListSchema.parse(await response.json());
+};
+
+export const getOutfit = async (accessToken: string, id: string) => {
+  const response = await request(accessToken, `/outfits/${id}`);
+  return outfitSchema.parse(await response.json());
+};
+
+export const createOutfit = async (accessToken: string, outfit: NewOutfit) => {
+  const response = await request(accessToken, '/outfits', 'POST', outfit);
+  return outfitSchema.parse(await response.json());
+};
+
+export const updateOutfit = async (accessToken: string, id: string, update: OutfitUpdate) => {
+  const response = await request(accessToken, `/outfits/${id}`, 'PATCH', update);
+  return outfitSchema.parse(await response.json());
+};
+
+export const deleteOutfit = async (accessToken: string, id: string) => {
+  await request(accessToken, `/outfits/${id}`, 'DELETE');
 };

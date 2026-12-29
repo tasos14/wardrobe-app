@@ -49,6 +49,7 @@ export const fakeServer = () => {
     '/auth/v1/logout': () => ok(),
     '/health': () => ok({ status: 'ok' }),
     '/v1/items': () => ok({ items: [], nextCursor: null }),
+    '/v1/outfits': () => ok({ outfits: [], nextCursor: null }),
   };
   const requests: Request[] = [];
 

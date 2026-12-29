@@ -25,19 +25,21 @@ export function ClosetControls({ filters }: { filters: ReturnType<typeof useClos
       <Button variant="link" label={t('filters')} expanded={open} onPress={() => setOpen(!open)} />
       {open && (
         <ScrollView style={styles.panel} contentContainerStyle={styles.groups} nestedScrollEnabled>
-          {filterGroups.map(({ name, label, values, nameOf }) => {
-            const chosen = filters.choices[name];
-            return (
-              <ChoiceGroup
-                key={name}
-                label={t(label)}
-                values={values}
-                selected={chosen ? [chosen] : []}
-                nameOf={nameOf}
-                onPress={(value) => filters.toggle(name, value)}
-              />
-            );
-          })}
+          {filterGroups
+            .filter(({ name }) => !(name in filters.fixed))
+            .map(({ name, label, values, nameOf }) => {
+              const chosen = filters.choices[name];
+              return (
+                <ChoiceGroup
+                  key={name}
+                  label={t(label)}
+                  values={values}
+                  selected={chosen ? [chosen] : []}
+                  nameOf={nameOf}
+                  onPress={(value) => filters.toggle(name, value)}
+                />
+              );
+            })}
         </ScrollView>
       )}
       {described.length > 0 && (
