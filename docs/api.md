@@ -81,6 +81,8 @@ A file in the `photos` bucket that no item refers to, deleted items included, is
 
 `POST` needs `category`, `color`, `warmth`, `occasions` and `originalPhotoPath`. `PATCH` accepts any part of an item except `id` and the timestamps. `cutoutPhotoPath`, `brand`, `price`, `purchaseDate` and `notes` can be `null`, and blank `brand` or `notes` are stored as `null`. `brand` has up to 100 characters and `notes` up to 2000. `price` has at most two decimal places.
 
+`POST` also takes an optional `requestId`, a UUID that makes a retry safe. Sending the same `requestId` again returns 201 with the item it created before, changed to match the latest request: optional fields left out are cleared, and an item deleted in the meantime returns to the closet. Identical requests that arrive together create one item. A `requestId` belongs to the signed-in user, so two users can send the same one. Without it, every request creates an item. The app makes a new one each time the add form opens and after "Save and add another". `requestId` is not part of the returned item and `PATCH` rejects it.
+
 A photo path must start with the signed-in user's ID and name a file that exists in the `photos` bucket. Otherwise the request fails with `validation_failed`, with the same message whether or not another user has that file.
 
 `timesWorn` is the number of calendar dates with a wear log that includes the item, and `lastWorn` is the latest of them, or `null`. Both are read only.

@@ -41,6 +41,7 @@ export const items = pgTable('items', {
   cutoutPhotoPath: text('cutout_photo_path'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  requestId: uuid('request_id'),
 });
 
 export const outfits = pgTable('outfits', {

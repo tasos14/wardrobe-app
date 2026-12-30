@@ -166,6 +166,106 @@ describe('creating and reading items', () => {
   });
 });
 
+describe('retrying a create', () => {
+  const retried = async (changes: object, requestId: string, user = users.owner) => {
+    const response = await post(newItem({ ...changes, requestId }), user);
+    expect(response.statusCode).toBe(201);
+    return itemSchema.parse(response.json());
+  };
+
+  it('keeps one item when the same request is repeated', async () => {
+    const requestId = randomUUID();
+
+    const first = await retried({}, requestId);
+    const second = await retried({}, requestId);
+
+    expect(second.id).toBe(first.id);
+    expect(await listedIds()).toEqual([first.id]);
+  });
+
+  it('saves the latest values, including cleared ones', async () => {
+    const requestId = randomUUID();
+    const first = await retried(
+      { brand: 'Acme', price: 10, cutoutPhotoPath: photos.ownerCutout },
+      requestId,
+    );
+
+    const second = await retried({ color: 'red', notes: 'Soft' }, requestId);
+
+    expect(second).toMatchObject({
+      id: first.id,
+      createdAt: first.createdAt,
+      color: 'red',
+      notes: 'Soft',
+      brand: null,
+      price: null,
+      cutoutPhotoPath: null,
+    });
+    expect((await list()).items).toEqual([second]);
+  });
+
+  it('creates one item for identical requests that arrive together', async () => {
+    const requestId = randomUUID();
+
+    const saved = await Promise.all(Array.from({ length: 8 }, () => retried({}, requestId)));
+
+    expect(new Set(ids(saved)).size).toBe(1);
+    expect(await listedIds()).toEqual([saved[0]!.id]);
+  });
+
+  it.each([
+    ['different request IDs', () => ({ requestId: randomUUID() })],
+    ['no request ID', () => ({})],
+  ])('adds two items with the same details and %s', async (_name, request) => {
+    const first = await create(request());
+    const second = await create(request());
+
+    expect(second.id).not.toBe(first.id);
+    expect(await listedIds()).toHaveLength(2);
+  });
+
+  it('keeps the same request ID of two users apart', async () => {
+    const requestId = randomUUID();
+    const mine = await retried({ brand: 'Mine' }, requestId);
+
+    const theirs = await retried(
+      { brand: 'Theirs', originalPhotoPath: photos.other },
+      requestId,
+      users.other,
+    );
+
+    expect(theirs.id).not.toBe(mine.id);
+    expect(theirs.brand).toBe('Theirs');
+    expect((await list()).items).toEqual([mine]);
+    expect(ids((await list({}, users.other)).items)).toEqual([theirs.id]);
+  });
+
+  it('puts a since deleted item back in the closet', async () => {
+    const requestId = randomUUID();
+    const first = await retried({}, requestId);
+    await request('DELETE', first.id);
+
+    const second = await retried({}, requestId);
+
+    expect(second).toMatchObject({ id: first.id, deletedAt: null });
+    expect(await listedIds()).toEqual([first.id]);
+  });
+
+  it('rejects a request ID that is not a UUID', async () => {
+    const response = await post(newItem({ requestId: 'again' }));
+
+    expect(Object.keys(fieldsOf(response)!)).toEqual(['requestId']);
+  });
+
+  it('does not let an update change the request ID', async () => {
+    const item = await create();
+
+    const response = await request('PATCH', item.id, { requestId: randomUUID() });
+
+    expect(fieldsOf(response)).toEqual({ requestId: 'Unknown field' });
+  });
+});
+
 describe('updating items', () => {
   it('changes only the fields sent', async () => {
     const item = await create({ brand: 'Acme', notes: 'Soft', price: 10 });

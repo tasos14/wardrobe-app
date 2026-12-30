@@ -29,6 +29,14 @@ const itemFrom = async (
 export const findItem = async (database: Database, store: PhotoStore, userId: string, id: string) =>
   itemFrom(database, store, await database.select().from(items).where(owned(userId, id)));
 
+const omittedDetails = {
+  cutoutPhotoPath: null,
+  brand: null,
+  price: null,
+  purchaseDate: null,
+  notes: null,
+};
+
 export const createItem = async (
   database: Database,
   store: PhotoStore,
@@ -36,9 +44,14 @@ export const createItem = async (
   item: NewItem,
 ) => {
   await assertOwnPhotos(database, userId, item);
+  const values = { ...omittedDetails, ...item };
   const rows = await database
     .insert(items)
-    .values({ ...item, userId })
+    .values({ ...values, userId })
+    .onConflictDoUpdate({
+      target: [items.userId, items.requestId],
+      set: { ...values, updatedAt: sql`now()`, deletedAt: null },
+    })
     .returning();
   return itemFrom(database, store, rows);
 };
