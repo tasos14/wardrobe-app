@@ -17,6 +17,7 @@ import {
   wearLogItems,
   wearLogs,
 } from '../database/schema';
+import { unauthorized } from '../errors';
 import { photoBucket } from '../photos/store';
 import { exportBucket, type FileStore } from './files';
 import { filesOf } from './stored';
@@ -82,6 +83,15 @@ const storeArchive = async (database: Database, files: FileStore, userId: string
   }
 };
 
+const discardIfAccountGone = async (files: FileStore, userId: string, path: string) => {
+  try {
+    await files.findAccount(userId);
+  } catch (error) {
+    await files.remove(exportBucket, [path]);
+    throw (error as { code?: string }).code === 'user_not_found' ? unauthorized() : error;
+  }
+};
+
 const expiryOf = (url: string) => {
   const { exp } = decodeJwt(new URL(url).searchParams.get('token')!);
   return new Date(exp! * 1000).toISOString();
@@ -94,6 +104,7 @@ const createExport = async (
 ): Promise<DataExport> => {
   const path = `${userId}/${randomUUID()}.zip`;
   await storeArchive(database, files, userId, path);
+  await discardIfAccountGone(files, userId, path);
   const earlier = (await filesOf(database, exportBucket, userId)).filter((name) => name !== path);
   await files.remove(exportBucket, earlier);
   const url = await files.downloadLink(exportBucket, path, exportLifetimeSeconds, archiveName);

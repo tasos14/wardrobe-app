@@ -68,6 +68,19 @@ const failOnce = (method: string, pathname: string) => {
   return () => failed;
 };
 
+const deleteBeforeExportUpload = (user: SignedInUser) => {
+  const real = globalThis.fetch;
+  const deletions: number[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (init?.method === 'POST' && url.pathname.startsWith('/storage/v1/object/exports/')) {
+      deletions.push((await remove(user)).statusCode);
+    }
+    return real(input, init);
+  });
+  return deletions;
+};
+
 beforeAll(async () => {
   app = buildTestApp();
   bystander = await userWithEverything();
@@ -157,6 +170,20 @@ describe('DELETE /v1/account', () => {
     expect(profile.statusCode).toBe(401);
     expect(exported.statusCode).toBe(401);
     await expectNothingLeft(user.id);
+  });
+
+  it('leaves no export that was still being built during the deletion', async () => {
+    const user = await userWithEverything();
+    const before = await everythingOf(bystander.id);
+    const deletions = deleteBeforeExportUpload(user);
+
+    const exported = await app.inject({ method: 'POST', url: '/v1/export', headers: user.headers });
+
+    expect(deletions).toEqual([204]);
+    expect(exported.statusCode).toBe(401);
+    expect(errorResponseSchema.parse(exported.json()).error.code).toBe('unauthorized');
+    await expectNothingLeft(user.id);
+    expect(await everythingOf(bystander.id)).toEqual(before);
   });
 
   it('leaves nothing from an upload link used after the deletion', async () => {
