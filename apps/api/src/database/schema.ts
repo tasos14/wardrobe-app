@@ -75,6 +75,15 @@ export const wearLogItems = pgTable('wear_log_items', {
   itemId: uuid('item_id').notNull(),
 });
 
+export const suggestionFeedback = pgTable('suggestion_feedback', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  userId: uuid('user_id').notNull(),
+  itemIds: uuid('item_ids').array().notNull(),
+  action: text('action', { enum: ['worn', 'saved', 'skipped'] }).notNull(),
+  occasion: text('occasion').$type<Item['occasions'][number]>().notNull(),
+});
+
 export const storageObjects = pgSchema('storage').table('objects', {
   bucketId: text('bucket_id').notNull(),
   name: text('name').notNull(),

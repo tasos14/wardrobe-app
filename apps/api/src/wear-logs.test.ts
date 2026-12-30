@@ -131,7 +131,9 @@ describe('logging what was worn', () => {
     async (source) => {
       const itemIds = [await item('top'), await item('top')];
 
-      const wearLog = await log({ ...manual(itemIds), source });
+      const extra = source === 'suggestion' ? { occasion: 'work' } : {};
+
+      const wearLog = await log({ ...manual(itemIds), source, ...extra });
 
       expect(wearLog).toMatchObject({ source, outfitId: null });
       expect(itemIdsOf(wearLog)).toEqual(sorted(itemIds));
