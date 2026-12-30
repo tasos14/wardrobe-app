@@ -44,6 +44,7 @@ const expectedColumns: Record<(typeof tables)[number], string[]> = {
     'cutout_photo_path',
     'updated_at',
     'deleted_at',
+    'request_id',
   ],
   outfits: ['user_id', 'name', 'updated_at', 'deleted_at'],
   outfit_items: ['user_id', 'outfit_id', 'item_id'],

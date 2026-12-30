@@ -22,7 +22,7 @@ export interface Draft {
   notes: string;
 }
 
-export type Details = Omit<NewItem, 'originalPhotoPath' | 'cutoutPhotoPath'>;
+export type Details = Omit<NewItem, 'originalPhotoPath' | 'cutoutPhotoPath' | 'requestId'>;
 
 export type ItemChanges = Omit<NewItem, 'originalPhotoPath'> & { originalPhotoPath?: string };
 
@@ -75,7 +75,11 @@ const fieldMessages: Partial<Record<string, TranslationKey>> = {
   purchaseDate: 'errorPurchaseDate',
 };
 
-const detailsSchema = createItemSchema.omit({ originalPhotoPath: true, cutoutPhotoPath: true });
+const detailsSchema = createItemSchema.omit({
+  originalPhotoPath: true,
+  cutoutPhotoPath: true,
+  requestId: true,
+});
 
 export const readDraft = (draft: Draft, color: Color | null) => {
   const result = detailsSchema.safeParse({

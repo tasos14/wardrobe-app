@@ -66,9 +66,12 @@ const itemInputShape = {
   notes: optionalTextSchema(2000),
 };
 
-export const createItemSchema = z.strictObject(itemInputShape);
+export const createItemSchema = z.strictObject({
+  ...itemInputShape,
+  requestId: z.uuid().optional(),
+});
 
-export const updateItemSchema = createItemSchema.partial();
+export const updateItemSchema = z.strictObject(itemInputShape).partial();
 
 export const itemSchema = z.object({
   id: z.uuid(),

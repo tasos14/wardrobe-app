@@ -98,6 +98,7 @@ describe('adding clothes', () => {
         price: null,
         purchaseDate: null,
         notes: null,
+        requestId: expect.any(String),
       },
     ]);
     expect(await screen.findByRole('header', { name: 'Your closet is empty' })).toBeTruthy();
@@ -223,6 +224,8 @@ describe('adding clothes', () => {
     await finishUploads(2);
 
     expect(posted().map(({ body }) => body.category)).toEqual(['top', 'bottom']);
+    const [first, second] = posted().map(({ body }) => body.requestId);
+    expect(second).not.toBe(first);
   });
 
   it.each([
@@ -253,6 +256,31 @@ describe('adding clothes', () => {
 
     expect(await screen.findByText('Saved. Add the next item.')).toBeTruthy();
     expect(uploads).toHaveLength(2);
+  });
+
+  it('sends the same request again when the reply to a save is lost', async () => {
+    await openScreen();
+    const saved = new Map<unknown, Record<string, unknown>>();
+    let replyLost = true;
+    server.on('/v1/items', ({ method, body }) => {
+      if (method !== 'POST') return ok({ items: [], nextCursor: null });
+      saved.set(body.requestId ?? saved.size, body);
+      if (!replyLost) return created(item());
+      replyLost = false;
+      return 'offline';
+    });
+    await choosePhoto();
+    await choose('Top');
+
+    await press('Save');
+    await finishUploads(2);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Check your connection/);
+    await choose('Black');
+    await press('Save');
+
+    expect(await screen.findByRole('header', { name: 'Your closet is empty' })).toBeTruthy();
+    expect(posted()).toHaveLength(2);
+    expect([...saved.values()]).toMatchObject([{ category: 'top', color: 'black' }]);
   });
 
   it('locks every field while a save is running', async () => {

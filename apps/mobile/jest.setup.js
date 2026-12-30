@@ -14,6 +14,10 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => require('node:crypto').randomUUID(),
+}));
+
 jest.mock('expo-file-system', () => {
   const files = new Map();
   class File {
