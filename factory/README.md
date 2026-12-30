@@ -32,7 +32,7 @@ node factory/src/cli.ts run 1
 | `run 7 --answer "..."` | Answers the factory's question and continues |
 | `run 5 --assist` | Builds the automatable part of a `needs-person` issue |
 | `run 7 --restart` | Permanently discards the local work on issue 7 and starts over |
-| `revise 7 "..."` | Changes an open factory pull request |
+| `revise 7 "..."` | Changes an open factory pull request; also resolves its conflicts with `main` if you ask |
 | `clean` | Removes worktrees whose pull request is merged |
 
 An issue is ready when it is open, was written by a trusted author, has no open blockers, has no open factory pull request and is not labelled `needs-person`. Merging a pull request closes its issue, which unblocks the next ones. Pull requests from `--assist` do not close the issue, because your part remains: close it yourself.

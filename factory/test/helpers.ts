@@ -1,6 +1,6 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { git } from "../src/git.ts";
 import { pathsFor } from "../src/state.ts";
 import type { RunDeps } from "../src/run.ts";
@@ -27,6 +27,7 @@ export function world(steps: Step[], gate = "test ! -f broken.txt") {
   git(base, "init", "--quiet", "--bare", "-b", "main", remote);
   git(base, "clone", "--quiet", remote, root);
   const commitToMain = (name: string, content: string) => {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
     writeFileSync(join(root, name), content);
     git(root, "add", "-A");
     git(root, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", name);

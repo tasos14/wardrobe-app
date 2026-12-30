@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { gateProblem, pathProblem } from "./checks.ts";
-import { addWorktree, commit, currentBranch, discardChanges, fetchBase, head, isClean, numstat, push, rebase, stageAll } from "./git.ts";
+import { addWorktree, bringIn, commit, currentBranch, discardChanges, fetchBase, head, isClean, numstat, push, stageAll } from "./git.ts";
 import { sizeOf, totalCost } from "./metrics.ts";
 import { buildPrompt } from "./prompts.ts";
 import { pullRequestBody } from "./pull-request.ts";
@@ -104,23 +104,25 @@ async function change(deps: RunDeps, issue: Issue, state: RunState, branch: stri
       return { kind: "question", question: state.question };
     }
 
-    const changed = stageAll(cwd, state.head);
+    const staged = stageAll(cwd, config, state.head);
     const unmet = report?.criteria.filter((item) => item.verdict === "unmet") ?? [];
     const problem =
+      staged.problem ??
       (report ? criteriaProblem(criteriaOf(issue.body), report.criteria) : "The report did not match the required shape.") ??
-      (station === "build" && changed.length === 0 ? "No files were changed." : undefined) ??
-      pathProblem(config, changed) ??
+      (station === "build" && staged.files.length === 0 ? "No files were changed." : undefined) ??
+      pathProblem(config, staged.files) ??
       (unmet.length > 0 ? `These criteria are still unmet:\n${unmet.map((item) => `- ${item.criterion}: ${item.evidence}`).join("\n")}` : undefined) ??
       (await gateProblem(config, deps.run, cwd, say));
 
     if (problem === undefined && report) {
-      const final = stageAll(cwd, state.head);
-      const late = pathProblem(config, final);
+      const final = stageAll(cwd, config, state.head);
+      const late = final.problem ?? pathProblem(config, final.files);
       if (late) return halt(save, late);
-      if (final.length > 0) {
+      if (final.files.length > 0 || final.merged) {
         const subject = station === "build" ? issue.title : `Address review findings for #${issue.number}`;
         state.head = commit(cwd, config, `${subject}\n\n${report.summary}\n\nRefs #${issue.number}\n\n${ATTRIBUTION}`);
       }
+      if (final.merged) state.start = final.merged;
       record.result = "accepted";
       state.summaries.push(report.summary);
       state.criteria = report.criteria;
@@ -174,7 +176,7 @@ async function release(deps: RunDeps, issue: Issue, state: RunState, branch: str
   const cwd = paths.worktree;
   const base = fetchBase(root, config);
   if (base !== state.start) say(`release: bringing in ${config.baseBranch}`);
-  if (!rebase(cwd, config, base)) return halt(save, `the change conflicts with ${config.baseBranch}. Resolve it in ${cwd}, or use --restart.`);
+  if (!bringIn(cwd, config, base)) return halt(save, `the change conflicts with ${config.baseBranch}. Resolve it in ${cwd}, or use --restart.`);
   state.start = base;
   state.head = head(cwd);
   save();

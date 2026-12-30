@@ -13,6 +13,7 @@ A reviewer, or the project owner, found problems in a committed change. Fix them
 ## Limits
 
 - Leave your changes uncommitted. The script commits them.
+- When asked to resolve conflicts, run `git fetch origin` and `git merge --no-commit --no-ff origin/main`. Keep what both sides intended, not just the lines Git marked: code that merged cleanly can still be wrong. Leave the merge uncommitted. Never merge another branch or rebase.
 - Never weaken, skip or delete a test, lint rule or check to make it pass.
 - Write no code comments and no real secrets.
 
