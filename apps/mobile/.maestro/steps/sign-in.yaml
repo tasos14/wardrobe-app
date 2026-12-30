@@ -1,0 +1,26 @@
+appId: com.example.wardrobe
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Sign in to Wardrobe
+    timeout: 60000
+- tapOn:
+    text: Email address
+    index: 1
+- inputText: ${EMAIL}
+- tapOn: Send code
+- extendedWaitUntil:
+    visible: We sent a 6-digit code to .*
+    timeout: 30000
+- runScript: ../scripts/read-code.js
+- tapOn:
+    text: 6-digit code
+    index: 1
+- inputText: ${output.code}
+- tapOn:
+    text: Sign in
+    index: 0
+- extendedWaitUntil:
+    visible: Cold, mild or hot\?
+    timeout: 60000

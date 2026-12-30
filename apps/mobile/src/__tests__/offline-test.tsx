@@ -69,6 +69,33 @@ describe('without a connection', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('offers saved clothes when building an outfit after a restart', async () => {
+    await firstRun();
+    goOffline();
+    await startApp();
+    await screen.findByText('No suggestions yet');
+    await openTab('Outfits');
+    await fireEvent.press(await screen.findByRole('button', { name: 'New outfit' }));
+
+    await press('Choose top');
+
+    expect(await screen.findByRole('button', { name: 'Top, Navy, Acme' })).toBeTruthy();
+    expect(screen.getByText(/Showing saved clothes/)).toBeTruthy();
+  });
+
+  it('does not call a category empty when none of the saved clothes are in it', async () => {
+    await firstRun();
+    goOffline();
+    await startApp();
+    await screen.findByText('No suggestions yet');
+    await openTab('Outfits');
+    await fireEvent.press(await screen.findByRole('button', { name: 'New outfit' }));
+
+    await press('Choose bottom');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load your clothes/);
+  });
+
   it('keeps them through a second offline restart', async () => {
     await firstRun();
     goOffline();

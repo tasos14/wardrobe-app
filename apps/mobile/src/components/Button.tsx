@@ -50,5 +50,5 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   disabled: { opacity: 0.6 },
-  label: { fontSize: 16, fontWeight: 'bold' },
+  label: { fontSize: 16, fontWeight: 'bold', textAlign: 'center' },
 });

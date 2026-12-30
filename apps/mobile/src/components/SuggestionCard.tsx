@@ -143,6 +143,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   pieces: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.small },
-  piece: { width: 100 },
+  piece: { minWidth: 100, alignItems: 'center' },
   photo: { width: 100, height: 100, borderRadius: 8 },
 });

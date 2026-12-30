@@ -9,6 +9,7 @@ A digital closet that helps you decide what to wear. See [docs/PLAN.md](docs/PLA
 | `packages/shared` | Zod schemas and types used by both   |
 | `supabase`        | Local Supabase settings, migrations  |
 | `tools/eslint`    | Local lint rules                     |
+| `tools/e2e`       | Builds and runs the end-to-end tests |
 
 ## Requirements
 
@@ -200,6 +201,21 @@ pnpm test
 `pnpm check` runs type checks, lint and the format check. `pnpm format` fixes formatting.
 
 `pnpm test` needs Docker. It starts Supabase if it is not running, applies new migrations, leaves it running, and removes the test users it creates.
+
+## End-to-end tests
+
+[Maestro](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli) signs in, adds clothes, creates and wears an outfit, logs a suggestion and checks Insights. It runs a release build against the local backend, and CI runs it on every pull request. It is not part of `pnpm test`, because it needs an emulator.
+
+You need Docker, the Android tools above, Maestro 2.14.0 and one running emulator with Google APIs (CI uses API 35). Stop the API first, then:
+
+```sh
+pnpm e2e:build
+pnpm e2e
+```
+
+`pnpm e2e:build` regenerates `apps/mobile/android` and builds the app for `10.0.2.2`, the emulator's name for your computer. Only this build allows plain HTTP (`WARDROBE_LOCAL_HTTP=true`). `pnpm e2e` installs it, starts the API, creates a new account and adds three pictures to the emulator's gallery. Screenshots, logs and the API log are in `apps/mobile/.maestro/output/`.
+
+The checks made before releasing version 1 are recorded in [docs/verification/version-1.md](docs/verification/version-1.md).
 
 ## No code comments
 

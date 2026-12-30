@@ -1,0 +1,42 @@
+appId: com.example.wardrobe
+---
+- addMedia:
+    - ../media/shoes.png
+- addMedia:
+    - ../media/bottom.png
+- addMedia:
+    - ../media/top.png
+- tapOn: Closet.*
+- tapOn: Add item
+- runFlow:
+    file: add-item.yaml
+    env:
+      PHOTO: 2
+      CATEGORY: Top
+      COLOR: Blue
+      SAVE: Save and add another
+- extendedWaitUntil:
+    visible: Saved. Add the next item.
+    timeout: 60000
+- runFlow:
+    file: add-item.yaml
+    env:
+      PHOTO: 1
+      CATEGORY: Bottom
+      COLOR: Navy
+      SAVE: Save and add another
+- extendedWaitUntil:
+    visible: Saved. Add the next item.
+    timeout: 60000
+- runFlow:
+    file: add-item.yaml
+    env:
+      PHOTO: 0
+      CATEGORY: Shoes
+      COLOR: Black
+      SAVE: Save
+- extendedWaitUntil:
+    visible: Shoes, Black
+    timeout: 60000
+- assertVisible: Top, Blue
+- assertVisible: Bottom, Navy

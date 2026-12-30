@@ -1,0 +1,26 @@
+appId: com.example.wardrobe
+---
+- scrollUntilVisible:
+    element: Choose photo
+    direction: UP
+- tapOn: Choose photo
+- extendedWaitUntil:
+    visible: Photo taken on.*
+    timeout: 30000
+- tapOn:
+    text: Photo taken on.*
+    index: ${PHOTO}
+- extendedWaitUntil:
+    visible: Original photo
+    timeout: 60000
+- scrollUntilVisible:
+    element: ${CATEGORY}
+    centerElement: true
+- tapOn: ${CATEGORY}
+- scrollUntilVisible:
+    element: ${COLOR}
+    centerElement: true
+- tapOn: ${COLOR}
+- scrollUntilVisible:
+    element: ${SAVE}
+- tapOn: ${SAVE}

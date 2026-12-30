@@ -1,0 +1,7 @@
+appId: com.example.wardrobe
+---
+- tapOn: Insights.*
+- extendedWaitUntil:
+    visible: Most worn
+    timeout: 30000
+- assertVisible: Top, Blue, Times worn. 1

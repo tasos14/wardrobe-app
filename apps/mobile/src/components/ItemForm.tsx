@@ -170,5 +170,5 @@ export function ItemForm({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { gap: spacing.medium, padding: spacing.medium },
-  current: { aspectRatio: 3 / 4, width: '50%', alignSelf: 'center' },
+  current: { width: '50%', height: undefined, aspectRatio: 3 / 4, alignSelf: 'center' },
 });
