@@ -10,6 +10,7 @@ const isWorthSaving = ({ queryKey: [scope, kind, filters], state }: Query) => {
   if (state.data === undefined) return false;
   if (scope === 'outfits' || scope === 'wear-logs' || scope === 'profile') return true;
   if (scope === 'weather') return filters === today();
+  if (scope === 'suggestions') return kind === today();
   if (scope !== 'items') return false;
   return kind === 'detail' || Object.keys(filters as object).length === 0;
 };

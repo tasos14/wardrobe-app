@@ -57,6 +57,7 @@ export interface SaveAction {
 
 interface ItemFormProps {
   item?: Item;
+  initialDraft?: Partial<Draft>;
   notice?: TranslationKey;
   actions: SaveAction[];
   busy?: boolean;
@@ -64,11 +65,19 @@ interface ItemFormProps {
   children?: ReactNode;
 }
 
-export function ItemForm({ item, notice, actions, busy = false, save, children }: ItemFormProps) {
+export function ItemForm({
+  item,
+  initialDraft,
+  notice,
+  actions,
+  busy = false,
+  save,
+  children,
+}: ItemFormProps) {
   const colors = useThemeColors();
   const camera = useCapture();
   const { fraction, upload, forget } = useUpload();
-  const [draft, setDraft] = useState(() => draftOf(item));
+  const [draft, setDraft] = useState(() => ({ ...draftOf(item), ...initialDraft }));
   const [useOriginal, setUseOriginal] = useState(false);
   const [errors, setErrors] = useState<TranslationKey[]>([]);
   const [saving, setSaving] = useState(false);

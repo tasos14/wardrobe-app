@@ -42,15 +42,19 @@ export const useWearLogChanges = () => {
     for (const queryKey of affectedByWearing) void client.invalidateQueries({ queryKey });
   };
 
+  const refreshSuggestions = () => void client.invalidateQueries({ queryKey: ['suggestions'] });
+
   return {
     create: async (wearLog: NewWearLog) => {
       const created = await createWearLog(await accessToken(), wearLog);
       refresh();
+      if (wearLog.source !== 'suggestion') refreshSuggestions();
       return created;
     },
     update: async (id: string, update: WearLogUpdate) => {
       announceChange(id, await updateWearLog(await accessToken(), id, update));
       refresh();
+      refreshSuggestions();
     },
     remove: async (id: string) => {
       try {
@@ -60,6 +64,7 @@ export const useWearLogChanges = () => {
       }
       announceChange(id, null);
       refresh();
+      refreshSuggestions();
     },
   };
 };

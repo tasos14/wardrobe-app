@@ -1,5 +1,7 @@
 import {
   outfitProblems,
+  suitsBand,
+  suitsOccasion,
   type Category,
   type Color,
   type Occasion,
@@ -91,15 +93,6 @@ const combinationKey = (pieces: Piece[]) =>
     .map(({ id }) => id)
     .sort()
     .join();
-
-const suitsOccasion = (piece: Piece, occasion: Occasion) =>
-  piece.category === 'accessory' || piece.occasions.includes(occasion);
-
-const suitsBand = ({ category, warmth }: Piece, band: TemperatureBand) => {
-  if (band === 'hot') return warmth !== 'warm' && category !== 'outer';
-  if (band === 'mild' || warmth !== 'light') return true;
-  return category !== 'bottom' && category !== 'one_piece';
-};
 
 const isWarmLayer = ({ category, warmth }: Piece) => category === 'outer' && warmth !== 'light';
 

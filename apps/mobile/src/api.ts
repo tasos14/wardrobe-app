@@ -7,6 +7,9 @@ import {
   outfitSchema,
   profileSchema,
   citySearchSchema,
+  suggestionListSchema,
+  type NewSuggestionRequest,
+  type SuggestionFeedback,
   weatherSchema,
   type Coordinates,
   type ProfileUpdate,
@@ -156,4 +159,13 @@ export const getWeather = async (accessToken: string, { lat, lon }: Coordinates)
 export const searchCities = async (accessToken: string, q: string) => {
   const response = await request(accessToken, `/cities?${new URLSearchParams({ q }).toString()}`);
   return citySearchSchema.parse(await response.json());
+};
+
+export const getSuggestions = async (accessToken: string, asked: NewSuggestionRequest) => {
+  const response = await request(accessToken, '/suggestions', 'POST', asked);
+  return suggestionListSchema.parse(await response.json());
+};
+
+export const sendFeedback = async (accessToken: string, feedback: SuggestionFeedback) => {
+  await request(accessToken, '/suggestions/feedback', 'POST', feedback);
 };

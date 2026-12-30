@@ -74,6 +74,7 @@ export const useItemChanges = () => {
     void client.invalidateQueries({ queryKey: listKey });
     void client.invalidateQueries({ queryKey: ['outfits'] });
     void client.invalidateQueries({ queryKey: ['wear-logs'] });
+    void client.invalidateQueries({ queryKey: ['suggestions'] });
   };
 
   const keep = (item: Item) => {
