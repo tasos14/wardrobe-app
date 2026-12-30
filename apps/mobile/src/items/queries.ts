@@ -40,7 +40,7 @@ const removeFromLists = (client: QueryClient, id: string) =>
       },
   );
 
-export const useItems = (filters: ItemFilters, { orSaved = false } = {}) => {
+export const useItems = (filters: ItemFilters) => {
   const accessToken = useAccessToken();
   const client = useQueryClient();
   const filtered = Object.keys(filters).length > 0;
@@ -55,7 +55,7 @@ export const useItems = (filters: ItemFilters, { orSaved = false } = {}) => {
     retry: false,
   });
 
-  if (!orSaved || !filtered || !query.isError || query.data) return query;
+  if (!filtered || !query.isError || query.data) return query;
   const saved = savedMatches(client, [...listKey, {}], filters);
   return saved ? ({ ...query, data: saved, hasNextPage: false } as unknown as typeof query) : query;
 };

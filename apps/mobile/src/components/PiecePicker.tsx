@@ -21,7 +21,7 @@ interface PiecePickerProps {
 function CategoryCloset({ category, onPick, onClose }: PiecePickerProps) {
   const filters = useClosetFilters(category ? { category } : {});
   const title = category ? t(`slot.${category}`) : t('chooseItem');
-  const items = useItems(filters.applied, { orSaved: true });
+  const items = useItems(filters.applied);
   const filtered = Object.keys(filters.active).length > 0;
   const found = items.data?.pages.flatMap((page) => page.items) ?? [];
   const isEmptyCategory =

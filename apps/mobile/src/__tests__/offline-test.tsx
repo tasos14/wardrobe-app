@@ -9,11 +9,12 @@ import {
   requestCode,
   resetApp,
   startApp,
+  type,
   wait,
 } from '../testing/app';
 import { storedFiles } from '../testing/files';
 import { item, itemId } from '../testing/items';
-import { fakeServer, ok, session, user } from '../testing/server';
+import { fakeServer, noLocation, ok, session, user } from '../testing/server';
 
 let server: ReturnType<typeof fakeServer>;
 
@@ -81,6 +82,70 @@ describe('without a connection', () => {
 
     expect(await screen.findByRole('button', { name: 'Top, Navy, Acme' })).toBeTruthy();
     expect(screen.getByText(/Showing saved clothes/)).toBeTruthy();
+  });
+
+  it('searches and filters the saved clothes in the closet after a restart', async () => {
+    await firstRun();
+    goOffline();
+    await restart();
+    await screen.findByText(/Showing saved clothes/);
+
+    await press('Filters');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Top' }));
+    await type('Search brand or notes', 'acm');
+    await wait(500);
+
+    expect(await screen.findByText(/Showing saved clothes/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Top, Navy, Acme' })).toBeTruthy();
+    expect(screen.queryByText(/Could not load your clothes/)).toBeNull();
+  });
+
+  it.each([
+    ['offers saved clothes', 'casual' as const, 'Top, Navy, Other'],
+    ['does not claim there are no swaps', 'work' as const, undefined],
+  ])('%s when swapping a piece after a restart', async (_, occasionOfOther, offered) => {
+    const worn = item({ occasions: ['casual'] });
+    const other = item({
+      id: '00000000-0000-4000-8000-000000000020',
+      brand: 'Other',
+      occasions: [occasionOfOther],
+    });
+    server.on('/v1/profile', () =>
+      ok({ ...noLocation, locationMode: 'city', city: { name: 'Athens', lat: 38, lon: 23.7 } }),
+    );
+    server.on('/v1/weather', () =>
+      ok({ temperature: 17, feelsLike: 16, rainChance: 1, band: 'mild' }),
+    );
+    server.on('/v1/suggestions', () =>
+      ok({
+        band: 'mild',
+        suggestions: [{ items: [worn], reasons: [{ code: 'never_worn' }] }],
+        missing: [],
+      }),
+    );
+    server.on('/v1/items', () => ok({ items: [worn, other], nextCursor: null }));
+    const app = await startApp();
+    await requestCode();
+    await enterCode();
+    await screen.findByText('Outfit idea 1');
+    await openTab('Closet');
+    await screen.findByRole('button', { name: 'Top, Navy, Other' });
+    await wait(2000);
+    await app.unmount();
+    queryClient.clear();
+    goOffline();
+    server.on('/v1/suggestions', () => 'offline');
+    await startApp();
+
+    await fireEvent.press(await screen.findByRole('button', { name: /^Swap Top/ }));
+    await wait(500);
+
+    if (offered) {
+      expect(await screen.findByRole('button', { name: offered })).toBeTruthy();
+      expect(screen.getAllByText(/Showing saved/).length).toBeGreaterThan(0);
+    } else {
+      expect(await screen.findByText(/Could not load your clothes/)).toBeTruthy();
+    }
   });
 
   it('does not call a category empty when none of the saved clothes are in it', async () => {

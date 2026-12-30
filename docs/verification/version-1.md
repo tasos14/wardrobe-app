@@ -20,13 +20,14 @@ It does not cover real weather, the camera or the quality of background removal.
 
 ## Problems found
 
-| Problem                                                                                                                                   | State                         |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Edit item: the current photo stretched over the screen and hid the form                                                                   | Fixed                         |
-| 2× text: "Swap" broke in the middle of the word                                                                                           | Fixed                         |
-| 2× text: a two-line button label was not centred                                                                                          | Fixed                         |
-| No connection after a restart: the outfit builder could not offer saved clothes                                                           | Fixed                         |
-| No connection after a restart: searching or filtering the Closet tab shows an error and no clothes, although the unfiltered list is saved | Open, to be filed or accepted |
+| Problem                                                                                             | State |
+| --------------------------------------------------------------------------------------------------- | ----- |
+| Edit item: the current photo stretched over the screen and hid the form                             | Fixed |
+| 2× text: "Swap" broke in the middle of the word                                                     | Fixed |
+| 2× text: a two-line button label was not centred                                                    | Fixed |
+| No connection after a restart: the outfit builder could not offer saved clothes                     | Fixed |
+| No connection after a restart: searching or filtering the Closet tab showed an error and no clothes | Fixed |
+| No connection after a restart: swapping a suggested piece could not offer saved clothes             | Fixed |
 
 ## On a real phone
 
