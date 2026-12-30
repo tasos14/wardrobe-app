@@ -198,6 +198,21 @@ const en = {
   reminderTitle: 'What did you wear today?',
   reminderBody: 'Tap to log today’s clothes.',
   reminderChannel: 'Evening reminder',
+  exportData: 'Export my data',
+  preparingExport: 'Preparing your export…',
+  exportReady:
+    'Your export is ready. It holds your data and photos in a ZIP file. The link works until {time}.',
+  downloadExport: 'Download export',
+  errorExport: 'Could not export your data. Check your connection and try again.',
+  errorOpenExport: 'Could not open the download. Please try again.',
+  deleteAccount: 'Delete account',
+  deleteAccountWarning:
+    'This is permanent and cannot be undone. Your sign-in account, clothes, outfits, history, photos and exports are deleted. Export your data first if you want a copy.',
+  deleteConfirmationLabel: 'Type {word} to confirm',
+  deleteAccountConfirm: 'Delete my account permanently',
+  deletingAccount: 'Deleting…',
+  errorDeleteAccount:
+    'Deletion did not finish. Some data may already be gone. Try again to finish.',
   signOut: 'Sign out',
   signingOut: 'Signing out…',
   serverChecking: 'Checking server…',

@@ -282,6 +282,31 @@ Before combining, each kind of piece is cut to the longest unworn: 20 tops, 20 b
 
 `worn` is recorded by logging a wear with `source` `suggestion`. Deleting that entry or changing its items removes the record.
 
+## Export
+
+`POST /v1/export` takes no body, builds a ZIP file of the signed-in user's data and returns 201:
+
+```json
+{
+  "url": "<SUPABASE_URL>/storage/v1/object/sign/exports/<path>?token=...",
+  "expiresAt": "2026-03-02T09:30:00.000Z"
+}
+```
+
+The link downloads the file without any other key and works for 24 hours. As with photo links, the app replaces its origin with `EXPO_PUBLIC_SUPABASE_URL`.
+
+The file holds `data.json` and a `photos` folder. `data.json` has `account` (ID, email and creation time), `profiles`, `items`, `outfits`, `outfitItems`, `wearLogs`, `wearLogItems` and `suggestionFeedback`, with deleted items and outfits included. The folder holds every file the user has in the `photos` bucket, so the part of a photo path after the user ID names its file in `photos`.
+
+Exports are kept in the private `exports` bucket. A new export removes the user's earlier ones. A request made while the same user's export is still being built waits for it and returns the same link; the API tracks this in memory, so it holds for a single API process. If the account is deleted while an export is being built, the export removes its own file and returns 401. The cleanup job removes an export once its link has expired. An export can be much larger than a photo: the project's global storage file size limit must allow it. The local limit is set in `supabase/config.jsonc`.
+
+## Account deletion
+
+`DELETE /v1/account` takes `{ "confirmation": "DELETE" }` and returns 204. It removes the user's exports and photos, then the sign-in account, which removes every row with it, then any file that arrived in the meantime. It cannot be undone.
+
+If it fails part way, send it again with the same access token. It also returns 204 when the account is already gone, and it is the one `/v1` route that does not create a profile.
+
+An upload link issued before the deletion keeps working until it expires. The cleanup job, which runs when the API starts and every hour after, removes any file in the folder of a user who no longer exists (`apps/api/src/account/cleanup.ts`).
+
 ## Errors
 
 ```json

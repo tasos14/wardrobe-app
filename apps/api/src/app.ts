@@ -1,6 +1,8 @@
 import rateLimit from '@fastify/rate-limit';
 import { healthResponseSchema, type HealthResponse } from '@wardrobe/shared';
 import fastify, { type FastifyPluginCallback } from 'fastify';
+import { createFileStore } from './account/files';
+import { deletionRoutes, exportRoutes } from './account/routes';
 import { createTokenVerifier } from './auth';
 import { connectDatabase } from './database/connection';
 import {
@@ -50,6 +52,7 @@ export const buildApp = (options: AppOptions) => {
   const photoStore = createPhotoStore(options.supabaseUrl, options.supabaseServiceKey, (error) =>
     app.log.error({ err: error }, 'photo signing failed'),
   );
+  const fileStore = createFileStore(options.supabaseUrl, options.supabaseServiceKey);
   const verifyToken = createTokenVerifier(options.supabaseUrl);
 
   const weatherProvider = options.weatherProvider ?? openMeteoProvider();
@@ -89,7 +92,19 @@ export const buildApp = (options: AppOptions) => {
         uploadRoutes(v1, photoStore);
         weatherRoutes(v1, weatherProvider, weatherAt);
         suggestionRoutes(v1, database, photoStore, weatherAt);
+        exportRoutes(v1, database, fileStore);
         for (const routes of options.routes ?? []) v1.register(routes);
+        done();
+      },
+      { prefix: '/v1' },
+    );
+
+    app.register(
+      (account, _options, done) => {
+        account.addHook('preParsing', async (request) => {
+          await verifyToken(request);
+        });
+        deletionRoutes(account, database, fileStore);
         done();
       },
       { prefix: '/v1' },

@@ -1,5 +1,7 @@
 import {
+  deletionConfirmation,
   errorResponseSchema,
+  exportSchema,
   healthResponseSchema,
   insightsSchema,
   itemListSchema,
@@ -175,4 +177,13 @@ export const getSuggestions = async (accessToken: string, asked: NewSuggestionRe
 
 export const sendFeedback = async (accessToken: string, feedback: SuggestionFeedback) => {
   await request(accessToken, '/suggestions/feedback', 'POST', feedback);
+};
+
+export const createExport = async (accessToken: string) => {
+  const response = await request(accessToken, '/export', 'POST');
+  return exportSchema.parse(await response.json());
+};
+
+export const deleteAccount = async (accessToken: string) => {
+  await request(accessToken, '/account', 'DELETE', { confirmation: deletionConfirmation });
 };
