@@ -1,0 +1,25 @@
+appId: com.example.wardrobe
+---
+- tapOn: Outfits.*
+- tapOn: New outfit
+- tapOn: Name \(optional\)
+- inputText: Office
+- hideKeyboard
+- tapOn: Choose top
+- tapOn: Top, Blue
+- tapOn: Choose bottom
+- tapOn: Bottom, Navy
+- scrollUntilVisible:
+    element: Choose shoes
+- tapOn: Choose shoes
+- tapOn: Shoes, Black
+- scrollUntilVisible:
+    element: Save
+- tapOn: Save
+- extendedWaitUntil:
+    visible: 'Wear today: Office'
+    timeout: 30000
+- tapOn: 'Wear today: Office'
+- extendedWaitUntil:
+    visible: . Logged for today
+    timeout: 30000

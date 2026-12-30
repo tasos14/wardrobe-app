@@ -15,6 +15,7 @@ import { ErrorState } from './ErrorState';
 import { ItemGrid } from './ItemGrid';
 import { LoadingState } from './LoadingState';
 import { NextPage } from './NextPage';
+import { SavedNotice } from './SavedNotice';
 import { Title } from './Text';
 
 interface SwapPickerProps {
@@ -34,6 +35,7 @@ function Candidates({ piece, card, occasion, band, onPick, onClose }: SwapPicker
     .flatMap((page) => page.items)
     .filter((item) => canReplace(item, card, occasion, band));
   const nothingYet = found?.length === 0;
+  const unreachable = items.isError && !items.isFetching && !items.isFetchNextPageError;
 
   useEffect(() => {
     if (nothingYet) loadMore();
@@ -44,7 +46,7 @@ function Candidates({ piece, card, occasion, band, onPick, onClose }: SwapPicker
     router.push({ pathname: '/add-item', params: { category, occasion } });
   };
 
-  if (!found) {
+  if (!found || (unreachable && nothingYet)) {
     if (items.isError && !items.isFetching)
       return <ErrorState message={t('errorLoadItems')} onRetry={() => void items.refetch()} />;
     return <LoadingState />;
@@ -61,6 +63,7 @@ function Candidates({ piece, card, occasion, band, onPick, onClose }: SwapPicker
   return (
     <>
       <Title>{t('swapTitle', { name: nameOf(piece) })}</Title>
+      {unreachable && <SavedNotice message="showingSaved" onRetry={() => void items.refetch()} />}
       <View style={styles.results}>
         <ItemGrid
           items={found}

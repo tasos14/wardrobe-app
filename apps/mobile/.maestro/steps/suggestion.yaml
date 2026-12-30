@@ -1,0 +1,13 @@
+appId: com.example.wardrobe
+---
+- tapOn: Today.*
+- tapOn: Mild
+- tapOn: Casual
+- scrollUntilVisible:
+    element: Outfit idea 1
+- scrollUntilVisible:
+    element: Wearing this, outfit idea 1
+- tapOn: Wearing this, outfit idea 1
+- extendedWaitUntil:
+    visible: . Logged for today
+    timeout: 30000

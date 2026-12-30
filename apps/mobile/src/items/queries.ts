@@ -11,6 +11,7 @@ import { createItem, deleteItem, getItem, listItems, updateItem, ApiError } from
 import { useAccessToken } from '../auth/useAccessToken';
 import { insightItem, insightsKey } from '../insights/queries';
 import type { ItemChanges } from './draft';
+import { savedMatches } from './saved';
 
 const listKey = ['items', 'list'];
 
@@ -41,9 +42,10 @@ const removeFromLists = (client: QueryClient, id: string) =>
 
 export const useItems = (filters: ItemFilters) => {
   const accessToken = useAccessToken();
+  const client = useQueryClient();
   const filtered = Object.keys(filters).length > 0;
 
-  return useInfiniteQuery({
+  const query = useInfiniteQuery({
     queryKey: [...listKey, filters],
     queryFn: async ({ pageParam }) => listItems(await accessToken(), filters, pageParam),
     initialPageParam: null as string | null,
@@ -52,6 +54,10 @@ export const useItems = (filters: ItemFilters) => {
     gcTime: filtered ? filteredCacheMs : Infinity,
     retry: false,
   });
+
+  if (!filtered || !query.isError || query.data) return query;
+  const saved = savedMatches(client, [...listKey, {}], filters);
+  return saved ? ({ ...query, data: saved, hasNextPage: false } as unknown as typeof query) : query;
 };
 
 export const useItem = (id: string) => {

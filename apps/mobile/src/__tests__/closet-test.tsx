@@ -229,7 +229,7 @@ describe('searching and filtering', () => {
     server.on('/v1/items', () => 'offline');
     await press('Filters');
 
-    await filterBy('Top');
+    await filterBy('Bottom');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load/);
     expect(screen.getByRole('button', { name: 'Clear all' })).toBeTruthy();

@@ -1,0 +1,7 @@
+appId: com.example.wardrobe
+---
+- runFlow: steps/sign-in.yaml
+- runFlow: steps/add-clothes.yaml
+- runFlow: steps/outfit.yaml
+- runFlow: steps/suggestion.yaml
+- runFlow: steps/insights.yaml

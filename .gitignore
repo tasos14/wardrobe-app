@@ -19,3 +19,4 @@ apps/mobile/modules/*/android/build/
 *.p12
 *.key
 *.pem
+apps/mobile/.maestro/output/

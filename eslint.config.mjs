@@ -36,6 +36,12 @@ export default defineConfig(
     languageOptions: { globals: globals.jest },
   },
   {
+    files: ['apps/mobile/.maestro/scripts/*.js'],
+    languageOptions: {
+      globals: { EMAIL: 'readonly', http: 'readonly', json: 'readonly', output: 'writable' },
+    },
+  },
+  {
     files: ['apps/mobile/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
   },

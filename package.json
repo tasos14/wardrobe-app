@@ -16,6 +16,8 @@
     "db:reset": "supabase db reset",
     "db:seed": "pnpm --filter @wardrobe/api db:seed",
     "db:stop": "supabase stop",
+    "e2e:build": "node tools/e2e/build.mjs",
+    "e2e": "node tools/e2e/run.mjs",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

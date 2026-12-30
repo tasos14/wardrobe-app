@@ -2,7 +2,7 @@ import { removeBackground } from '@six33/react-native-bg-removal';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
-import { Alert, Image, type AlertButton } from 'react-native';
+import { Alert, Image, StyleSheet, type AlertButton } from 'react-native';
 import { press, resetApp, signIn, startApp, type } from '../testing/app';
 import { item, itemId } from '../testing/items';
 import { failure, fakeServer, ok } from '../testing/server';
@@ -93,6 +93,15 @@ beforeEach(() => {
 });
 
 afterEach(resetApp);
+
+it('keeps the current photo to its own frame so the fields stay in reach', async () => {
+  await openItem();
+
+  const style = StyleSheet.flatten(screen.getByLabelText('Current photo').props.style);
+
+  expect(style).toMatchObject({ width: '50%', aspectRatio: 3 / 4 });
+  expect(style.height).toBeUndefined();
+});
 
 describe('editing clothes', () => {
   it('shows the saved item and its photo through the phone address of Supabase', async () => {
