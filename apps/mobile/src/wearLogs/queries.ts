@@ -7,7 +7,7 @@ const listKey = ['wear-logs', 'list'];
 
 const todayKey = ['wear-logs', 'today'];
 
-const affectedByWearing = [['wear-logs'], ['items'], ['outfits']];
+const affectedByWearing = [['wear-logs'], ['items'], ['outfits'], ['insights']];
 
 type ChangeListener = (id: string, updated: WearLog | null) => void;
 

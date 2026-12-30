@@ -133,7 +133,9 @@ Sign in with any email address and [read the code](#read-local-emails). Settings
 
 The Today tab shows the weather for the phone's approximate location or for a city you choose, also under "Location" in Settings. The app asks for location permission only when you tap "Use my approximate location". Without the weather, it shows today's last result, or asks whether it is cold, mild or hot.
 
-The app keeps the clothes, outfits and history it has loaded, their photos, your settings and today's weather on the phone, so they can be viewed without a connection. Search, filters and saving need one. Signing out removes them all.
+The Insights tab shows the most and least worn items, those not worn in 90 days and the cost per wear. Choose the currency for all prices in Settings; amounts are not converted.
+
+The app keeps the clothes, outfits, history and insights it has loaded, their photos, your settings and today's weather on the phone, so they can be viewed without a connection. Search, filters and saving need one. Signing out removes them all.
 
 In a development build, Settings also has "Test background removal", which shows a photo beside its cutout. Use a real phone with Google Play services: the model is downloaded on first use. See [docs/decisions/background-removal.md](docs/decisions/background-removal.md).
 

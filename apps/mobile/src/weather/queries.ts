@@ -7,25 +7,14 @@ import {
 } from '@wardrobe/shared';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { getProfile, getWeather, searchCities, updateProfile } from '../api';
+import { getWeather, searchCities, updateProfile } from '../api';
 import { useAccessToken } from '../auth/useAccessToken';
+import { profileKey } from '../profile/queries';
 import { today } from '../wearLogs/days';
 import { roundedDeviceLocation } from './deviceLocation';
 
-const profileKey = ['profile'];
 const currentWeatherKey = ['weather', 'current'];
 const refreshEveryMs = 60 * 60 * 1000;
-
-export const useProfile = () => {
-  const accessToken = useAccessToken();
-
-  return useQuery({
-    queryKey: profileKey,
-    queryFn: async () => getProfile(await accessToken()),
-    retry: false,
-    networkMode: 'always',
-  });
-};
 
 export const useSaveLocation = () => {
   const accessToken = useAccessToken();

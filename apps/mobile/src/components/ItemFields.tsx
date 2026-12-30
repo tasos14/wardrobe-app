@@ -8,6 +8,7 @@ import {
 } from '@wardrobe/shared';
 import { occasionsOf, warmthOf, type Draft } from '../items/draft';
 import { t } from '../i18n';
+import { useProfile } from '../profile/queries';
 import { Button } from './Button';
 import { ChoiceGroup } from './ChoiceGroup';
 import { Body } from './Text';
@@ -90,6 +91,8 @@ interface OptionalFieldsProps extends Omit<ItemFieldsProps, 'color'> {
 }
 
 export function OptionalFields({ draft, locked, onChange, open, onToggle }: OptionalFieldsProps) {
+  const currency = useProfile().data?.currency;
+
   return (
     <>
       <Button variant="link" label={t('optionalDetails')} expanded={open} onPress={onToggle} />
@@ -109,6 +112,7 @@ export function OptionalFields({ draft, locked, onChange, open, onToggle }: Opti
             onChangeText={(price) => onChange({ price })}
             keyboardType="decimal-pad"
           />
+          {currency && <Body>{t('priceCurrency', { currency })}</Body>}
           <TextField
             editable={!locked}
             label={t('purchaseDateLabel')}

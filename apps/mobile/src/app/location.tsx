@@ -9,7 +9,8 @@ import { Body, ErrorMessage } from '../components/Text';
 import { TextField } from '../components/TextField';
 import { t, type TranslationKey } from '../i18n';
 import { spacing, useThemeColors } from '../theme';
-import { useCitySearch, useProfile, useSaveLocation } from '../weather/queries';
+import { useProfile } from '../profile/queries';
+import { useCitySearch, useSaveLocation } from '../weather/queries';
 
 const shortestSearch = 2;
 const longestName = 100;

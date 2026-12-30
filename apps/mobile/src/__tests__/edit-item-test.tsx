@@ -104,6 +104,7 @@ describe('editing clothes', () => {
     expect(screen.getByRole('radio', { name: 'Navy' })).toBeChecked();
     await press('Optional details');
     expect(screen.getByLabelText('Price').props.value).toBe('19.99');
+    expect(await screen.findByText('Amounts are in EUR.')).toBeTruthy();
   });
 
   it('saves changes without replacing the photo or saved choices', async () => {

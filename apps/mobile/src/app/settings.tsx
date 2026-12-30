@@ -1,16 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { checkServer } from '../api';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
+import { CurrencySetting } from '../components/CurrencySetting';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
-import { StateView } from '../components/StateView';
 import { Body } from '../components/Text';
 import { t } from '../i18n';
-import { spacing } from '../theme';
+import { spacing, useThemeColors } from '../theme';
 
 function ServerStatus() {
   const { isSuccess, isError, isFetching, refetch } = useQuery({
@@ -33,6 +33,7 @@ function ServerStatus() {
 
 export default function SettingsScreen() {
   const { auth } = useAuth();
+  const colors = useThemeColors();
   const [signingOut, setSigningOut] = useState(false);
 
   const signOut = () => {
@@ -41,10 +42,15 @@ export default function SettingsScreen() {
   };
 
   return (
-    <StateView>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.status}>
         <ServerStatus />
       </View>
+      <CurrencySetting />
       <Button variant="link" label={t('location')} onPress={() => router.push('/location')} />
       {__DEV__ && (
         <Button
@@ -58,10 +64,17 @@ export default function SettingsScreen() {
         disabled={signingOut}
         onPress={signOut}
       />
-    </StateView>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  content: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.medium,
+    padding: spacing.large,
+  },
   status: { height: 160, alignSelf: 'stretch', justifyContent: 'center', gap: spacing.small },
 });

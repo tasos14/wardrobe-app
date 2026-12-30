@@ -1,5 +1,6 @@
 import { LocationDenied } from './deviceLocation';
-import { placeIn, useChosenBand, useProfile, useTodayWeather } from './queries';
+import { useProfile } from '../profile/queries';
+import { placeIn, useChosenBand, useTodayWeather } from './queries';
 
 export const useTodayConditions = () => {
   const profile = useProfile();
