@@ -5,6 +5,7 @@ import { useColorScheme } from 'react-native';
 import { AuthProvider, useAuth } from '../auth/AuthProvider';
 import { LoadingState } from '../components/LoadingState';
 import { t } from '../i18n';
+import { ReminderSync } from '../reminder/ReminderSync';
 import { queryClient } from '../queryClient';
 import { useThemeColors } from '../theme';
 
@@ -24,6 +25,11 @@ const useNavigationTheme = () => {
     },
   };
 };
+
+function SignedInReminders() {
+  const { status } = useAuth();
+  return status === 'signedIn' ? <ReminderSync /> : null;
+}
 
 function Screens() {
   const { status } = useAuth();
@@ -62,6 +68,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <Screens />
+          <SignedInReminders />
           <StatusBar style="auto" />
         </AuthProvider>
       </QueryClientProvider>

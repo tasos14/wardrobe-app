@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { queryClient } from '../queryClient';
 import { storedFiles } from './files';
+import { resetNotifications } from './notifications';
 import { secureValues } from './secureStore';
 
 export const startApp = () => renderRouter('src/app');
@@ -9,6 +10,7 @@ export const resetApp = () => {
   secureValues.clear();
   storedFiles.clear();
   queryClient.clear();
+  resetNotifications();
   jest.restoreAllMocks();
 };
 

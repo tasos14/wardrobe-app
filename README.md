@@ -135,6 +135,10 @@ The Today tab shows the weather for the phone's approximate location or for a ci
 
 The Insights tab shows the most and least worn items, those not worn in 90 days and the cost per wear. Choose the currency for all prices in Settings; amounts are not converted.
 
+Settings also turns on an evening reminder, which is off by default, and sets its time. Android asks for notification permission only then. The reminder is scheduled on the phone, skips a day already logged on that phone and opens "Log clothes" for that day when tapped. Android may deliver it a few minutes late. The phone holds the next 60 days of reminders and tops them up whenever the app is opened.
+
+`expo-notifications` does not move its alarms when the time zone changes, so the local module in `apps/mobile/modules/reminder-time-zone` does. It needs the library built from source, set under `expo.autolinking` in `apps/mobile/package.json`.
+
 The app keeps the clothes, outfits, history and insights it has loaded, their photos, your settings and today's weather on the phone, so they can be viewed without a connection. Search, filters and saving need one. Signing out removes them all.
 
 In a development build, Settings also has "Test background removal", which shows a photo beside its cutout. Use a real phone with Google Play services: the model is downloaded on first use. See [docs/decisions/background-removal.md](docs/decisions/background-removal.md).

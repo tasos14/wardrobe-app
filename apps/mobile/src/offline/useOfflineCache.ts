@@ -3,6 +3,7 @@ import { persistQueryClient } from '@tanstack/react-query-persist-client';
 import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import { queryClient } from '../queryClient';
+import { forgetReminders } from '../reminder/schedule';
 import { today } from '../wearLogs/days';
 import { createPersister, removeSavedData } from './persister';
 
@@ -37,6 +38,7 @@ const keepOnPhone = (userId: string) => {
 const forgetEverything = () => {
   queryClient.clear();
   removeSavedData();
+  void forgetReminders();
   void Image.clearMemoryCache();
   void Image.clearDiskCache();
 };

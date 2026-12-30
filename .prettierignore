@@ -8,5 +8,6 @@ coverage/
 expo-env.d.ts
 apps/mobile/android/
 apps/mobile/ios/
+apps/mobile/modules/*/android/build/
 supabase/.temp/
 supabase/.branches/

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Profile } from '@wardrobe/shared';
+import type { Profile, ProfileUpdate } from '@wardrobe/shared';
 import { getProfile, updateProfile } from '../api';
 import { useAccessToken } from '../auth/useAccessToken';
 
@@ -16,13 +16,23 @@ export const useProfile = () => {
   });
 };
 
-export const useSaveCurrency = () => {
+const useSaveProfile = () => {
   const accessToken = useAccessToken();
   const client = useQueryClient();
 
-  return async (currency: Profile['currency']) => {
-    const profile = await updateProfile(await accessToken(), { currency });
+  return async (update: ProfileUpdate) => {
+    const profile = await updateProfile(await accessToken(), update);
     await client.cancelQueries({ queryKey: profileKey });
     client.setQueryData(profileKey, profile);
   };
+};
+
+export const useSaveCurrency = () => {
+  const save = useSaveProfile();
+  return (currency: Profile['currency']) => save({ currency });
+};
+
+export const useSaveReminderTime = () => {
+  const save = useSaveProfile();
+  return (reminderTime: Profile['reminderTime']) => save({ reminderTime });
 };
