@@ -1,15 +1,18 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ItemForm } from '../components/ItemForm';
+import { prefillFor } from '../items/draft';
 import { useItemChanges } from '../items/queries';
 
 export default function AddItemScreen() {
   const { create } = useItemChanges();
   const [savedCount, setSavedCount] = useState(0);
+  const asked = useLocalSearchParams<{ category?: string; occasion?: string }>();
 
   return (
     <ItemForm
       key={savedCount}
+      initialDraft={prefillFor(asked)}
       notice={savedCount ? 'savedAddNext' : undefined}
       save={create}
       actions={[

@@ -31,12 +31,13 @@ export const suggestionRoutes = (
 ) => {
   app.post('/suggestions', async (request) => {
     const asked = validate(suggestionRequestSchema, request.body);
-    const { occasion, utcOffsetMinutes, seed } = asked;
+    const { occasion, utcOffsetMinutes, seed, exclude } = asked;
     const temperature = await temperatureFor(weatherAt, asked);
     return suggestionsFor(database, store, request.userId, {
       occasion,
       utcOffsetMinutes,
       seed,
+      exclude,
       ...temperature,
     });
   });

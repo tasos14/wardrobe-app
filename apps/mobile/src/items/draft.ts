@@ -1,5 +1,7 @@
 import {
+  categorySchema,
   createItemSchema,
+  occasionSchema,
   type Category,
   type Color,
   type Item,
@@ -49,6 +51,15 @@ export const draftOf = (item?: Item): Draft => ({
   purchaseDate: item?.purchaseDate ?? '',
   notes: item?.notes ?? '',
 });
+
+export const prefillFor = (asked: { category?: string; occasion?: string }): Partial<Draft> => {
+  const category = categorySchema.safeParse(asked.category).data;
+  if (!category) return {};
+  const occasion = occasionSchema.safeParse(asked.occasion).data;
+  const usual = defaults[category].occasions;
+  if (!occasion || usual.includes(occasion)) return { category };
+  return { category, occasions: [...usual, occasion] };
+};
 
 const priceOf = (text: string) => {
   if (!text) return null;

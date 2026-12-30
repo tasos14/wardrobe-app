@@ -1,13 +1,15 @@
 import type { PersistedClient, Persister } from '@tanstack/react-query-persist-client';
 import { File, Paths } from 'expo-file-system';
+import { occasionFile } from '../suggestions/lastOccasion';
 
 const writeDelayMs = 1000;
 
 const cacheFile = () => new File(Paths.document, 'saved-clothes.json');
 
 export const removeSavedData = () => {
-  const file = cacheFile();
-  if (file.exists) file.delete();
+  for (const file of [cacheFile(), occasionFile()]) {
+    if (file.exists) file.delete();
+  }
 };
 
 export const createPersister = () => {

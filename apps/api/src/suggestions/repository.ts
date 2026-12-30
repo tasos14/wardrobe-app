@@ -19,6 +19,7 @@ export interface Conditions {
   feelsLike?: number;
   utcOffsetMinutes: number;
   seed: number;
+  exclude: string[][];
 }
 
 const oldestFeedbackMs = 62 * 24 * 60 * 60 * 1000;
