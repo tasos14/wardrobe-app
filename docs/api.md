@@ -164,11 +164,11 @@ The list is newest first and takes `limit` and `cursor` as items do. `occasion` 
 
 `POST` needs `source`, `wornOn` and `utcOffsetMinutes`, and one of:
 
-| `source`     | Also needs | The entry records                             |
-| ------------ | ---------- | --------------------------------------------- |
-| `outfit`     | `outfitId` | The outfit's items as they are now            |
-| `manual`     | `itemIds`  | Those items, which need not be a valid outfit |
-| `suggestion` | `itemIds`  | Those items                                   |
+| `source`     | Also needs            | The entry records                             |
+| ------------ | --------------------- | --------------------------------------------- |
+| `outfit`     | `outfitId`            | The outfit's items as they are now            |
+| `manual`     | `itemIds`             | Those items, which need not be a valid outfit |
+| `suggestion` | `itemIds`, `occasion` | Those items, and `worn` feedback              |
 
 The outfit must be the user's own, not deleted and not incomplete. `itemIds` holds from 1 to 100 different items of the user that are not deleted.
 
@@ -205,6 +205,58 @@ The app rounds coordinates to one decimal place, about 10 km, before sending the
 Both return 503 `weather_unavailable` when the provider cannot answer.
 
 The data comes from [Open-Meteo](https://open-meteo.com/) through the `WeatherProvider` interface in `apps/api/src/weather/provider.ts`; pass another one as `weatherProvider` to `buildApp` to replace it. Its free tier needs no key, is for non-commercial use only and requires the attribution the app shows. Tests use the fake in `apps/api/src/testing/weather.ts`.
+
+## Suggestions
+
+`POST /v1/suggestions` returns up to three outfits, best first.
+
+```json
+{ "occasion": "work", "utcOffsetMinutes": 120, "location": { "lat": 38, "lon": 23.7 } }
+```
+
+Send `occasion`, `utcOffsetMinutes` and exactly one of `location` or `band` (`cold`, `mild` or `hot`). A `location` is rounded like a weather request and answers 503 `weather_unavailable` when the provider cannot answer, so the app can then ask for a `band`. `seed`, a whole number from 0, defaults to 0 and reorders equally scored outfits. The same closet, history, date and seed give the same answer.
+
+```json
+{
+  "band": "mild",
+  "suggestions": [{ "items": [], "reasons": [{ "code": "not_worn", "weeks": 3 }] }],
+  "missing": []
+}
+```
+
+`items` holds whole items, ordered as in outfits. Each suggestion has one or two `reasons`, which the app puts into words:
+
+| `code`              | Also has    | Meaning                                       |
+| ------------------- | ----------- | --------------------------------------------- |
+| `never_worn`        |             | No piece has been worn                        |
+| `not_worn`          | `weeks`     | No piece has been worn for this long          |
+| `saved_outfit`      |             | It matches a saved outfit                     |
+| `colours_match`     |             | It has at most one accent colour              |
+| `suits_temperature` | `feelsLike` | It suits this "feels like" temperature        |
+| `suits_band`        | `band`      | It suits this band, when no location was sent |
+
+When nothing can be built, `suggestions` is empty and `missing` names the categories the closet lacks for this occasion and weather. A one-piece stands in for a top and a bottom, so `top` or `bottom` is listed only without one. Both lists are empty when every possible combination was skipped today.
+
+### How outfits are chosen
+
+The filters and scores are the "Suggestion rules" in [PLAN.md](PLAN.md), implemented by `suggest` in `apps/api/src/suggestions/engine.ts`. Where the rules leave room:
+
+- A combination is its pieces without accessories. Feedback, skips and saved outfits are matched on it.
+- Accessories are suggested only as part of a saved outfit. So are two or more outer layers.
+- A saved outfit is left out when any piece is deleted or fails a filter.
+- In cold weather without a medium or warm outer layer that suits the occasion, outfits have no outer layer.
+- Recency rises evenly from 0 points at one day to 40 at 30 days.
+- Each `worn` or `saved` entry adds 10 and each `skipped` entry takes 10, within -20 to 20.
+
+### Combination limit
+
+Before combining, each kind of piece is cut to the longest unworn: 20 tops, 20 bottoms, 20 one-pieces, 10 pairs of shoes and 8 outer layers (`slotLimits`). That is at most (20 × 20 + 20) × 10 × 9 = 37,800 generated combinations, whatever the size of the closet. Saved outfits are considered in addition and are not cut.
+
+### Feedback
+
+`POST /v1/suggestions/feedback` takes `{ "itemIds": [], "action": "skipped", "occasion": "work" }`, with `action` `skipped` or `saved`, and returns 204. The items must be the user's own and not deleted. A `skipped` combination is not suggested again that day. Saving the outfit itself is a separate `POST /v1/outfits`.
+
+`worn` is recorded by logging a wear with `source` `suggestion`. Deleting that entry or changing its items removes the record.
 
 ## Errors
 

@@ -4,10 +4,12 @@ import {
   type NewWearLog,
   type WearLogUpdate,
 } from '@wardrobe/shared';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { Database } from '../database/connection';
 import { items, outfitItems, outfits, wearLogItems, wearLogs } from '../database/schema';
+import { forgetWorn, recordFeedback } from '../suggestions/feedback';
 import { notFound, validationFailed } from '../errors';
+import { assertInCloset } from '../items/closet';
 import type { PhotoStore } from '../photos/store';
 import { toWearLogs } from './wearLog';
 
@@ -32,15 +34,6 @@ const assertNotFuture = (wornOn: string, utcOffsetMinutes: number) => {
   if (wornOn > dateAtOffset(new Date(), utcOffsetMinutes)) {
     throw validationFailed({ wornOn: 'Choose today or an earlier date' });
   }
-};
-
-const assertInCloset = async (transaction: Transaction, userId: string, itemIds: string[]) => {
-  if (itemIds.length === 0) return;
-  const found = await transaction
-    .select({ id: items.id })
-    .from(items)
-    .where(and(eq(items.userId, userId), inArray(items.id, itemIds), isNull(items.deletedAt)));
-  if (found.length !== itemIds.length) throw validationFailed({ itemIds: 'Unknown item' });
 };
 
 const wearableItemsOf = async (transaction: Transaction, userId: string, outfitId: string) => {
@@ -96,6 +89,10 @@ export const createWearLog = async (
         .returning(),
     );
     await addItems(transaction, userId, created.id, itemIds);
+    if (wearLog.source === 'suggestion') {
+      const { occasion } = wearLog;
+      await recordFeedback(transaction, userId, { itemIds, occasion, action: 'worn' });
+    }
     return created;
   });
   return wearLogFrom(database, store, row);
@@ -135,6 +132,7 @@ export const updateWearLog = async (
     if (wornOn !== undefined) assertNotFuture(wornOn, utcOffsetMinutes!);
     const itemsChanged = itemIds ? await replaceItems(transaction, userId, id, itemIds) : false;
     if (wornOn === undefined && !itemsChanged) return current;
+    if (itemsChanged) await forgetWorn(transaction, userId, id);
     return rowOrNotFound(
       await transaction
         .update(wearLogs)
@@ -147,5 +145,8 @@ export const updateWearLog = async (
 };
 
 export const deleteWearLog = async (database: Database, userId: string, id: string) => {
-  rowOrNotFound(await database.delete(wearLogs).where(owned(userId, id)).returning());
+  await database.transaction(async (transaction) => {
+    await forgetWorn(transaction, userId, id);
+    rowOrNotFound(await transaction.delete(wearLogs).where(owned(userId, id)).returning());
+  });
 };

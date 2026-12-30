@@ -7,7 +7,7 @@ import type { PhotoStore } from '../photos/store';
 
 type Row = typeof outfits.$inferSelect;
 
-const byCategoryThenId = (first: Item, second: Item) =>
+export const byCategoryThenId = (first: Item, second: Item) =>
   categorySchema.options.indexOf(first.category) -
     categorySchema.options.indexOf(second.category) || first.id.localeCompare(second.id);
 

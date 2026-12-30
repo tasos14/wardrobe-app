@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calendarDateSchema, itemSchema } from './items';
+import { calendarDateSchema, itemSchema, occasionSchema } from './items';
 import { itemIdsSchema } from './outfits';
 
 const millisecondsPerMinute = 60_000;
@@ -9,14 +9,19 @@ export const dateAtOffset = (instant: Date, utcOffsetMinutes: number) =>
 
 export const wearSourceSchema = z.enum(['suggestion', 'outfit', 'manual']);
 
-const utcOffsetSchema = z.number().int().min(-720).max(840);
+export const utcOffsetSchema = z.number().int().min(-720).max(840);
 
 const dayShape = { wornOn: calendarDateSchema, utcOffsetMinutes: utcOffsetSchema };
 
 export const createWearLogSchema = z.discriminatedUnion('source', [
   z.strictObject({ source: z.literal('outfit'), outfitId: z.uuid(), ...dayShape }),
   z.strictObject({ source: z.literal('manual'), itemIds: itemIdsSchema, ...dayShape }),
-  z.strictObject({ source: z.literal('suggestion'), itemIds: itemIdsSchema, ...dayShape }),
+  z.strictObject({
+    source: z.literal('suggestion'),
+    itemIds: itemIdsSchema,
+    occasion: occasionSchema,
+    ...dayShape,
+  }),
 ]);
 
 export const updateWearLogSchema = z

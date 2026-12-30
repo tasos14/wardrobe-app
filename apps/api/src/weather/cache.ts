@@ -42,3 +42,5 @@ export const cachedWeather = (provider: WeatherProvider) => {
     return weather;
   };
 };
+
+export type WeatherLookup = ReturnType<typeof cachedWeather>;
