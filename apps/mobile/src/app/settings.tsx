@@ -6,6 +6,7 @@ import { checkServer } from '../api';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { CurrencySetting } from '../components/CurrencySetting';
+import { DataExport } from '../components/DataExport';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
 import { ReminderSetting } from '../components/ReminderSetting';
@@ -54,6 +55,12 @@ export default function SettingsScreen() {
       <CurrencySetting />
       <ReminderSetting />
       <Button variant="link" label={t('location')} onPress={() => router.push('/location')} />
+      <DataExport />
+      <Button
+        variant="link"
+        label={t('deleteAccount')}
+        onPress={() => router.push('/delete-account')}
+      />
       {__DEV__ && (
         <Button
           variant="link"

@@ -70,7 +70,7 @@ pnpm api
 
 The weather and city search need the computer to reach [Open-Meteo](https://open-meteo.com/). No key is needed.
 
-While it runs, the API deletes uploads that no item has used for 24 hours. It does this at start and then every hour.
+While it runs, the API deletes uploads that no item has used for 24 hours, exports older than 24 hours and any files left by deleted accounts. It does this at start and then every hour.
 
 In another terminal, `curl http://localhost:3000/health` returns `{"status":"ok"}`.
 
@@ -134,6 +134,8 @@ Sign in with any email address and [read the code](#read-local-emails). Settings
 The Today tab shows the weather for the phone's approximate location or for a city you choose, also under "Location" in Settings. The app asks for location permission only when you tap "Use my approximate location". Without the weather, it shows today's last result, or asks whether it is cold, mild or hot.
 
 The Insights tab shows the most and least worn items, those not worn in 90 days and the cost per wear. Choose the currency for all prices in Settings; amounts are not converted.
+
+"Export my data" in Settings prepares a ZIP file of your data and photos and gives a download link that works for 24 hours. "Delete account", also there, permanently removes the account and everything in it after you type `DELETE`.
 
 Settings also turns on an evening reminder, which is off by default, and sets its time. Android asks for notification permission only then. The reminder is scheduled on the phone, skips a day already logged on that phone and opens "Log clothes" for that day when tapped. Android may deliver it a few minutes late. The phone holds the next 60 days of reminders and tops them up whenever the app is opened.
 

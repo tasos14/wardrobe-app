@@ -9,3 +9,4 @@ export * from './wearLogs';
 export * from './weather';
 export * from './suggestions';
 export * from './insights';
+export * from './account';

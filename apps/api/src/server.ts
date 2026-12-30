@@ -1,3 +1,5 @@
+import { removeExpiredFiles } from './account/cleanup';
+import { createFileStore } from './account/files';
 import { buildApp } from './app';
 import { readConfig } from './config';
 import { connectDatabase } from './database/connection';
@@ -13,7 +15,14 @@ await app.listen({ host, port });
 const database = connectDatabase(databaseUrl);
 const store = createPhotoStore(supabaseUrl, supabaseServiceKey);
 
+const files = createFileStore(supabaseUrl, supabaseServiceKey);
+
 scheduleCleanup(
   () => removeAbandonedUploads(database, store),
   (error) => app.log.error({ err: error }, 'upload cleanup failed'),
+);
+
+scheduleCleanup(
+  () => removeExpiredFiles(database, files),
+  (error) => app.log.error({ err: error }, 'account file cleanup failed'),
 );

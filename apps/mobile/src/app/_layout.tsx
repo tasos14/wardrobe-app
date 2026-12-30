@@ -41,6 +41,7 @@ function Screens() {
       <Stack.Protected guard={status === 'signedIn'}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ title: t('settings') }} />
+        <Stack.Screen name="delete-account" options={{ title: t('deleteAccount') }} />
         <Stack.Screen name="location" options={{ title: t('location') }} />
         <Stack.Screen name="add-item" options={{ title: t('addItem') }} />
         <Stack.Screen name="items/[id]/index" options={{ title: t('itemDetails') }} />
