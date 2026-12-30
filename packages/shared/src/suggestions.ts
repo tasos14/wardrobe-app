@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { categorySchema, itemSchema, occasionSchema } from './items';
+import { categorySchema, itemSchema, occasionSchema, type Item, type Occasion } from './items';
 import { itemIdsSchema } from './outfits';
 import { utcOffsetSchema } from './wearLogs';
-import { temperatureBandSchema } from './weather';
+import { temperatureBandSchema, type TemperatureBand } from './weather';
 
 const largestSeed = 2_147_483_647;
+const mostExcluded = 6;
 
 const locationSchema = z.strictObject({
   lat: z.number().min(-90).max(90),
@@ -18,6 +19,7 @@ export const suggestionRequestSchema = z
     band: temperatureBandSchema.optional(),
     location: locationSchema.optional(),
     seed: z.number().int().min(0).max(largestSeed).default(0),
+    exclude: z.array(itemIdsSchema).max(mostExcluded).default([]),
   })
   .refine(({ band, location }) => (band === undefined) !== (location === undefined), {
     path: ['band'],
@@ -50,7 +52,22 @@ export const suggestionFeedbackSchema = z.strictObject({
   occasion: occasionSchema,
 });
 
+export const suitsOccasion = (
+  { category, occasions }: Pick<Item, 'category' | 'occasions'>,
+  occasion: Occasion,
+) => category === 'accessory' || occasions.includes(occasion);
+
+export const suitsBand = (
+  { category, warmth }: Pick<Item, 'category' | 'warmth'>,
+  band: TemperatureBand,
+) => {
+  if (band === 'hot') return warmth !== 'warm' && category !== 'outer';
+  if (band === 'mild' || warmth !== 'light') return true;
+  return category !== 'bottom' && category !== 'one_piece';
+};
+
 export type SuggestionRequest = z.infer<typeof suggestionRequestSchema>;
+export type NewSuggestionRequest = z.input<typeof suggestionRequestSchema>;
 export type SuggestionReason = z.infer<typeof suggestionReasonSchema>;
 export type Suggestion = z.infer<typeof suggestionSchema>;
 export type SuggestionList = z.infer<typeof suggestionListSchema>;

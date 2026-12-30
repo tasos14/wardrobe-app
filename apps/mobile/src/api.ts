@@ -8,6 +8,9 @@ import {
   outfitSchema,
   profileSchema,
   citySearchSchema,
+  suggestionListSchema,
+  type NewSuggestionRequest,
+  type SuggestionFeedback,
   weatherSchema,
   type Coordinates,
   type ProfileUpdate,
@@ -163,4 +166,11 @@ export const getInsights = async (accessToken: string, utcOffsetMinutes: number)
   const query = new URLSearchParams({ utcOffsetMinutes: String(utcOffsetMinutes) }).toString();
   const response = await request(accessToken, `/insights?${query}`);
   return insightsSchema.parse(await response.json());
+export const getSuggestions = async (accessToken: string, asked: NewSuggestionRequest) => {
+  const response = await request(accessToken, '/suggestions', 'POST', asked);
+  return suggestionListSchema.parse(await response.json());
+};
+
+export const sendFeedback = async (accessToken: string, feedback: SuggestionFeedback) => {
+  await request(accessToken, '/suggestions/feedback', 'POST', feedback);
 };

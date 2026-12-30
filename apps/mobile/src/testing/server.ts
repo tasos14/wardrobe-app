@@ -71,6 +71,7 @@ export const fakeServer = () => {
         costPerWear: [],
         leftOut: { withoutPrice: 0, withoutWears: 0 },
       }),
+    '/v1/suggestions': () => ok({ band: 'mild', suggestions: [], missing: [] }),
   };
   const requests: Request[] = [];
 

@@ -33,7 +33,7 @@ interface Place {
   locate: () => Promise<{ lat: number; lon: number }>;
 }
 
-const placeIn = (profile: Profile | undefined): Place | null => {
+export const placeIn = (profile: Profile | undefined): Place | null => {
   if (profile?.locationMode === 'device') {
     return { source: 'device', locate: roundedDeviceLocation };
   }

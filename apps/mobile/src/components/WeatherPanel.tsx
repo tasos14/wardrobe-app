@@ -6,6 +6,7 @@ import { spacing, useThemeColors } from '../theme';
 import { LocationDenied } from '../weather/deviceLocation';
 import { useProfile } from '../profile/queries';
 import { useChosenBand, useTodayWeather } from '../weather/queries';
+import type { TodayConditions } from '../weather/useTodayConditions';
 import { Button } from './Button';
 import { ChoiceGroup } from './ChoiceGroup';
 import { DeviceLocationPrompt } from './DeviceLocationPrompt';
@@ -32,9 +33,7 @@ function Reading({ weather, earlier }: { weather: Weather; earlier: boolean }) {
   );
 }
 
-function BandQuestion() {
-  const { band, choose } = useChosenBand();
-
+function BandQuestion({ band, choose }: TodayConditions['chosen']) {
   return (
     <ChoiceGroup
       label={t('bandQuestion')}
@@ -46,14 +45,9 @@ function BandQuestion() {
   );
 }
 
-export function WeatherPanel() {
+export function WeatherPanel({ conditions }: { conditions: TodayConditions }) {
   const colors = useThemeColors();
-  const profile = useProfile();
-  const weather = useTodayWeather(profile.data);
-  const mode = profile.data?.locationMode;
-  const hasPlace = mode === 'device' || (mode === 'city' && profile.data?.city);
-  const waiting = profile.isPending || (hasPlace && weather.isPending);
-  const needsPermission = mode === 'none' || weather.error instanceof LocationDenied;
+  const { profile, weather, chosen, mode, hasPlace, waiting, needsPermission } = conditions;
 
   return (
     <View style={[styles.panel, { backgroundColor: colors.surface }]}>
@@ -62,7 +56,7 @@ export function WeatherPanel() {
       ) : waiting ? (
         <Body>{t('checkingWeather')}</Body>
       ) : (
-        <BandQuestion />
+        <BandQuestion {...chosen} />
       )}
       {needsPermission && <DeviceLocationPrompt />}
       {(weather.isError || profile.isError) && (

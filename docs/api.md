@@ -238,7 +238,7 @@ The data comes from [Open-Meteo](https://open-meteo.com/) through the `WeatherPr
 { "occasion": "work", "utcOffsetMinutes": 120, "location": { "lat": 38, "lon": 23.7 } }
 ```
 
-Send `occasion`, `utcOffsetMinutes` and exactly one of `location` or `band` (`cold`, `mild` or `hot`). A `location` is rounded like a weather request and answers 503 `weather_unavailable` when the provider cannot answer, so the app can then ask for a `band`. `seed`, a whole number from 0, defaults to 0 and reorders equally scored outfits. The same closet, history, date and seed give the same answer.
+Send `occasion`, `utcOffsetMinutes` and exactly one of `location` or `band` (`cold`, `mild` or `hot`). A `location` is rounded like a weather request and answers 503 `weather_unavailable` when the provider cannot answer, so the app can then ask for a `band`. `seed`, a whole number from 0, defaults to 0 and reorders equally scored outfits. `exclude`, up to six lists of item IDs, leaves those combinations out of this answer only; the app sends the ones already on screen when it looks for a replacement. The same closet, history, date and seed give the same answer.
 
 ```json
 {
