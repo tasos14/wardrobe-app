@@ -5,8 +5,9 @@ import { useAccessToken } from '../auth/useAccessToken';
 
 const listKey = ['wear-logs', 'list'];
 
-const affectedByWearing = [['wear-logs'], ['items'], ['outfits'], ['insights']];
 const todayKey = ['wear-logs', 'today'];
+
+const affectedByWearing = [['wear-logs'], ['items'], ['outfits'], ['insights']];
 
 type ChangeListener = (id: string, updated: WearLog | null) => void;
 

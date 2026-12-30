@@ -166,6 +166,8 @@ export const getInsights = async (accessToken: string, utcOffsetMinutes: number)
   const query = new URLSearchParams({ utcOffsetMinutes: String(utcOffsetMinutes) }).toString();
   const response = await request(accessToken, `/insights?${query}`);
   return insightsSchema.parse(await response.json());
+};
+
 export const getSuggestions = async (accessToken: string, asked: NewSuggestionRequest) => {
   const response = await request(accessToken, '/suggestions', 'POST', asked);
   return suggestionListSchema.parse(await response.json());
