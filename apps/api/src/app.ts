@@ -19,6 +19,9 @@ import { createPhotoStore } from './photos/store';
 import { ensureProfile } from './profile/repository';
 import { profileRoutes } from './profile/routes';
 import { wearLogRoutes } from './wear-logs/routes';
+import { openMeteoProvider } from './weather/openMeteo';
+import type { WeatherProvider } from './weather/provider';
+import { weatherRoutes } from './weather/routes';
 
 export interface AppOptions {
   supabaseUrl: string;
@@ -27,6 +30,7 @@ export interface AppOptions {
   rateLimit?: number;
   logger?: LoggerSettings;
   routes?: FastifyPluginCallback[];
+  weatherProvider?: WeatherProvider;
 }
 
 const requestsPerMinute = 300;
@@ -76,6 +80,7 @@ export const buildApp = (options: AppOptions) => {
         outfitRoutes(v1, database, photoStore);
         wearLogRoutes(v1, database, photoStore);
         uploadRoutes(v1, photoStore);
+        weatherRoutes(v1, options.weatherProvider ?? openMeteoProvider());
         for (const routes of options.routes ?? []) v1.register(routes);
         done();
       },

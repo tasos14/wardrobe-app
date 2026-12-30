@@ -45,6 +45,7 @@ export default function SettingsScreen() {
       <View style={styles.status}>
         <ServerStatus />
       </View>
+      <Button variant="link" label={t('location')} onPress={() => router.push('/location')} />
       {__DEV__ && (
         <Button
           variant="link"

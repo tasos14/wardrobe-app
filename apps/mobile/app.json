@@ -7,12 +7,14 @@
     "orientation": "portrait",
     "platforms": ["android"],
     "android": {
-      "package": "com.example.wardrobe"
+      "package": "com.example.wardrobe",
+      "blockedPermissions": ["android.permission.ACCESS_FINE_LOCATION"]
     },
     "plugins": [
       "expo-router",
       "expo-secure-store",
       "expo-font",
+      "expo-location",
       ["expo-image-picker", { "microphonePermission": false }],
       "./plugins/withMlKitModels"
     ],
