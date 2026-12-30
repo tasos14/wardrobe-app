@@ -297,7 +297,7 @@ The link downloads the file without any other key and works for 24 hours. As wit
 
 The file holds `data.json` and a `photos` folder. `data.json` has `account` (ID, email and creation time), `profiles`, `items`, `outfits`, `outfitItems`, `wearLogs`, `wearLogItems` and `suggestionFeedback`, with deleted items and outfits included. The folder holds every file the user has in the `photos` bucket, so the part of a photo path after the user ID names its file in `photos`.
 
-Exports are kept in the private `exports` bucket. A new export removes the user's earlier ones, and the cleanup job removes each once its link has expired. An export can be much larger than a photo: the project's global storage file size limit must allow it. The local limit is set in `supabase/config.jsonc`.
+Exports are kept in the private `exports` bucket. A new export removes the user's earlier ones. A request made while the same user's export is still being built waits for it and returns the same link; the API tracks this in memory, so it holds for a single API process. The cleanup job removes an export once its link has expired. An export can be much larger than a photo: the project's global storage file size limit must allow it. The local limit is set in `supabase/config.jsonc`.
 
 ## Account deletion
 

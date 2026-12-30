@@ -114,6 +114,24 @@ describe('POST /v1/export', () => {
     expect(await exportsOf(users.other)).toHaveLength(1);
   });
 
+  it('gives overlapping requests of one user a link that works', async () => {
+    const results = await Promise.all([createExport(users.owner), createExport(users.owner)]);
+
+    for (const { url } of results) {
+      expect(Object.keys(await download(url))).toContain('data.json');
+    }
+    expect(await exportsOf(users.owner)).toHaveLength(1);
+  });
+
+  it('builds a new export once an overlapping one has finished', async () => {
+    await Promise.all([createExport(users.owner), createExport(users.owner)]);
+    const first = await exportsOf(users.owner);
+
+    await createExport(users.owner);
+
+    expect(await exportsOf(users.owner)).not.toEqual(first);
+  });
+
   it('cannot be read or written with the public key', async () => {
     await createExport(users.owner);
     const path = (await exportsOf(users.owner))[0]!.replace('exports/', '');

@@ -87,7 +87,7 @@ const expiryOf = (url: string) => {
   return new Date(exp! * 1000).toISOString();
 };
 
-export const createExport = async (
+const createExport = async (
   database: Database,
   files: FileStore,
   userId: string,
@@ -98,4 +98,16 @@ export const createExport = async (
   await files.remove(exportBucket, earlier);
   const url = await files.downloadLink(exportBucket, path, exportLifetimeSeconds, archiveName);
   return { url, expiresAt: expiryOf(url) };
+};
+
+export const exportCreator = (database: Database, files: FileStore) => {
+  const running = new Map<string, Promise<DataExport>>();
+
+  return (userId: string) => {
+    const current =
+      running.get(userId) ??
+      createExport(database, files, userId).finally(() => running.delete(userId));
+    running.set(userId, current);
+    return current;
+  };
 };
