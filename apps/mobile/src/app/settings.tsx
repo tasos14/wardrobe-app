@@ -8,6 +8,7 @@ import { Button } from '../components/Button';
 import { CurrencySetting } from '../components/CurrencySetting';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
+import { ReminderSetting } from '../components/ReminderSetting';
 import { Body } from '../components/Text';
 import { t } from '../i18n';
 import { spacing, useThemeColors } from '../theme';
@@ -51,6 +52,7 @@ export default function SettingsScreen() {
         <ServerStatus />
       </View>
       <CurrencySetting />
+      <ReminderSetting />
       <Button variant="link" label={t('location')} onPress={() => router.push('/location')} />
       {__DEV__ && (
         <Button
