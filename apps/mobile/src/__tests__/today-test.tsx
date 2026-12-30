@@ -1,5 +1,5 @@
 import type { Item, Suggestion } from '@wardrobe/shared';
-import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { queryClient } from '../queryClient';
 import { enterCode, press, requestCode, resetApp, startApp } from '../testing/app';
 import { item } from '../testing/items';
@@ -125,7 +125,8 @@ it('logs the outfit, confirms it and undoes it', async () => {
   await pressWhenShown('Wearing this, outfit idea 1');
 
   expect(await screen.findByText('✓ Logged for today')).toBeTruthy();
-  expect(server.requestsTo('/v1/wear-logs')[0]!.body).toMatchObject({
+  const post = server.requestsTo('/v1/wear-logs').find(({ method }) => method === 'POST');
+  expect(post!.body).toMatchObject({
     source: 'suggestion',
     occasion: 'casual',
     itemIds: [idOf(1), jeans.id, shoes.id],
@@ -153,6 +154,109 @@ it('replaces a skipped suggestion with another one', async () => {
     occasion: 'casual',
     itemIds: [idOf(1), jeans.id, shoes.id],
   });
+});
+
+it('replaces a suggestion that is skipped after swapping a piece', async () => {
+  const boots = piece(20, { category: 'shoes' });
+  server.on('/v1/items', () => ok({ items: [shoes, boots], nextCursor: null }));
+  server.on('/v1/suggestions', ({ body }) => {
+    const excluded = (body.exclude as string[][]).map((ids) => [...ids].sort().join());
+    const all = [...ideas, idea(4)].filter(
+      ({ items }) =>
+        !excluded.includes(
+          items
+            .map(({ id }) => id)
+            .sort()
+            .join(),
+        ),
+    );
+    return ok({ band: 'mild', suggestions: all.slice(0, 3), missing });
+  });
+  await open();
+  await screen.findByText('Outfit idea 1');
+  await pressWhenShown('Swap Shoes, Black, Brand 9, outfit idea 1');
+  await pressWhenShown('Shoes, Navy, Brand 20');
+
+  await press('Skip, outfit idea 1');
+
+  expect(await screen.findByLabelText('Top, Navy, Brand 4')).toBeTruthy();
+  expect(screen.getByText('Outfit idea 3')).toBeTruthy();
+  expect(shown('Brand 1')).toBeNull();
+});
+
+const keepWearLogs = () => {
+  let logs: Record<string, unknown>[] = [];
+  server.on('/v1/wear-logs', ({ method, body }) => {
+    if (method !== 'POST') return ok({ wearLogs: logs, nextCursor: null });
+    const log = {
+      id: wearLogId,
+      wornOn: body.wornOn,
+      source: 'suggestion',
+      outfitId: null,
+      items: ideas[0]!.items,
+      createdAt: '2026-03-01T09:30:00.000Z',
+    };
+    logs = [log];
+    return created(log);
+  });
+  server.on(`/v1/wear-logs/${wearLogId}`, () => {
+    logs = [];
+    return { status: 204, body: null };
+  });
+};
+
+const posted = () =>
+  server.requestsTo('/v1/wear-logs').filter(({ method }) => method === 'POST').length;
+
+it('keeps the confirmation and undo after switching occasion and back', async () => {
+  keepWearLogs();
+  server.on('/v1/suggestions', ({ body }) =>
+    ok({ band: 'mild', suggestions: body.occasion === 'work' ? [idea(4)] : ideas, missing }),
+  );
+  await open();
+  await pressWhenShown('Wearing this, outfit idea 1');
+  await screen.findByText('✓ Logged for today');
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Work' }));
+  await screen.findByLabelText('Top, Navy, Brand 4');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Casual' }));
+
+  expect(await screen.findByRole('button', { name: 'Undo, outfit idea 1' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Wearing this, outfit idea 1' })).toBeNull();
+  expect(posted()).toBe(1);
+});
+
+it('keeps the worn outfit and undo when refreshed suggestions no longer include it', async () => {
+  keepWearLogs();
+  await open();
+  await pressWhenShown('Wearing this, outfit idea 1');
+  await screen.findByText('✓ Logged for today');
+  server.on('/v1/suggestions', () =>
+    ok({ band: 'mild', suggestions: [idea(2), idea(3)], missing }),
+  );
+
+  await act(() => queryClient.invalidateQueries({ queryKey: ['suggestions'] }));
+
+  expect(await screen.findByText('Today’s outfit 1')).toBeTruthy();
+  expect(shown('Brand 1')).toBeTruthy();
+
+  await press('Undo, today’s outfit 1');
+
+  await waitFor(() => expect(screen.queryByText('✓ Logged for today')).toBeNull());
+  expect(server.requestsTo(`/v1/wear-logs/${wearLogId}`)[0]!.method).toBe('DELETE');
+});
+
+it('shows what was already logged today after a restart', async () => {
+  keepWearLogs();
+  const app = await open();
+  await pressWhenShown('Wearing this, outfit idea 1');
+  await screen.findByText('✓ Logged for today');
+
+  await app.unmount();
+  queryClient.clear();
+  await startApp();
+
+  expect(await screen.findByRole('button', { name: 'Undo, outfit idea 1' })).toBeTruthy();
 });
 
 it('removes a skipped suggestion when there is no other', async () => {

@@ -281,6 +281,12 @@ describe('selection', () => {
     ).toHaveLength(2);
   });
 
+  it('leaves out excluded combinations', () => {
+    const items = [top(), bottom('x'), bottom('y'), shoes()];
+
+    expect(combinations(items, { exclude: [['shoes', 'x', 'top']] })).toEqual(['shoes+top+y']);
+  });
+
   it('breaks ties by seed and date, whatever the order of the input', () => {
     const items = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => top(id)).concat(bottom(), shoes());
 

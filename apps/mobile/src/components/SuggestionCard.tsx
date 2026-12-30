@@ -1,16 +1,18 @@
-import type { Item, Occasion, SuggestionReason, TemperatureBand } from '@wardrobe/shared';
+import type { Item, Occasion, SuggestionReason, TemperatureBand, WearLog } from '@wardrobe/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ConnectionError } from '../api';
-import { t, type TranslationKey } from '../i18n';
+import { t } from '../i18n';
 import { nameOf } from '../items/details';
 import { swapped, withCard, type Card, type Today } from '../suggestions/cards';
 import { spacing, useThemeColors } from '../theme';
-import { useWearToday } from '../wearLogs/useWearToday';
+import { today, utcOffsetMinutes } from '../wearLogs/days';
+import { useWearLogChanges } from '../wearLogs/queries';
 import { Button } from './Button';
 import { ItemPhoto } from './ItemPhoto';
+import { LoggedToday } from './LoggedToday';
 import { SwapPicker } from './SwapPicker';
 import { Body, ErrorMessage, Title } from './Text';
+import { useAttempt } from './useAttempt';
 
 const describe = (reason: SuggestionReason) => {
   if (reason.code === 'not_worn') return t('reason.not_worn', { weeks: String(reason.weeks) });
@@ -21,32 +23,15 @@ const describe = (reason: SuggestionReason) => {
   return t(`reason.${reason.code}`);
 };
 
-const useAttempt = () => {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<TranslationKey | null>(null);
-
-  const attempt = async (action: () => Promise<void>, failure: TranslationKey) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-    } catch (cause) {
-      setError(
-        failure === 'errorSave' && cause instanceof ConnectionError ? 'errorSaveOffline' : failure,
-      );
-    }
-    setBusy(false);
-  };
-
-  return { busy, error, attempt };
-};
-
 interface SuggestionCardProps {
   number: number;
   card: Card;
   occasion: Occasion;
   band: TemperatureBand;
   feelsLike?: number;
+  log: WearLog | undefined;
+  checkingLog: boolean;
+  undo: (log: WearLog) => Promise<void>;
   change: (changed: (today: Today) => Today) => void;
   skip: (card: Card) => Promise<void>;
   save: (card: Card) => Promise<void>;
@@ -54,18 +39,24 @@ interface SuggestionCardProps {
 
 export function SuggestionCard(props: SuggestionCardProps) {
   const { number, card, occasion, band, feelsLike, change, skip, save } = props;
+  const { log, checkingLog, undo } = props;
   const colors = useThemeColors();
-  const wear = useWearToday({
-    source: 'suggestion',
-    itemIds: card.items.map(({ id }) => id),
-    occasion,
-  });
+  const { create } = useWearLogChanges();
   const { busy, error, attempt } = useAttempt();
   const [swapping, setSwapping] = useState<Item | null>(null);
-  const working = busy || wear.busy;
-  const locked = working || wear.logged !== null;
+  const locked = busy || log !== undefined;
   const labelFor = (action: string) => t('forSuggestion', { action, number: String(number) });
-  const failure = error ?? wear.error;
+
+  const wear = () =>
+    attempt(async () => {
+      await create({
+        source: 'suggestion',
+        itemIds: card.items.map(({ id }) => id),
+        occasion,
+        wornOn: today(),
+        utcOffsetMinutes: utcOffsetMinutes(),
+      });
+    }, 'errorSave');
 
   const swap = (chosen: Item) => {
     const reason: SuggestionReason =
@@ -100,23 +91,18 @@ export function SuggestionCard(props: SuggestionCardProps) {
       {card.reasons.map((reason) => (
         <Body key={reason.code}>{describe(reason)}</Body>
       ))}
-      {wear.logged ? (
-        <>
-          <Body accessibilityLiveRegion="polite">{t('loggedToday')}</Body>
-          <Button
-            variant="link"
-            label={t('undo')}
-            accessibilityLabel={labelFor(t('undo'))}
-            disabled={working}
-            onPress={() => void wear.undo(wear.logged!)}
-          />
-        </>
+      {log ? (
+        <LoggedToday
+          undoLabel={labelFor(t('undo'))}
+          disabled={busy}
+          onUndo={() => void attempt(() => undo(log), 'errorUndo')}
+        />
       ) : (
         <Button
           label={t('wearingThis')}
           accessibilityLabel={labelFor(t('wearingThis'))}
-          disabled={working}
-          onPress={() => void wear.log()}
+          disabled={busy || checkingLog}
+          onPress={() => void wear()}
         />
       )}
       <Button
@@ -131,10 +117,10 @@ export function SuggestionCard(props: SuggestionCardProps) {
         variant="link"
         label={t('saveOutfit')}
         accessibilityLabel={labelFor(t('saveOutfit'))}
-        disabled={working || card.saved}
+        disabled={busy || card.saved}
         onPress={() => void attempt(() => save(card), 'errorSave')}
       />
-      {failure && <ErrorMessage message={t(failure)} />}
+      {error && <ErrorMessage message={t(error)} />}
       {swapping && (
         <SwapPicker
           piece={swapping}

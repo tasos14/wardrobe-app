@@ -1,9 +1,11 @@
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { NewWearLog, WearLog, WearLogUpdate } from '@wardrobe/shared';
 import { ApiError, createWearLog, deleteWearLog, listWearLogs, updateWearLog } from '../api';
 import { useAccessToken } from '../auth/useAccessToken';
 
 const listKey = ['wear-logs', 'list'];
+
+const todayKey = ['wear-logs', 'today'];
 
 const affectedByWearing = [['wear-logs'], ['items'], ['outfits']];
 
@@ -34,6 +36,19 @@ export const useWearLogs = () => {
   });
 };
 
+export const useTodaysSuggestionLogs = (date: string) => {
+  const accessToken = useAccessToken();
+
+  return useQuery({
+    queryKey: [...todayKey, date],
+    queryFn: async () => {
+      const { wearLogs } = await listWearLogs(await accessToken(), null);
+      return wearLogs.filter(({ wornOn, source }) => wornOn === date && source === 'suggestion');
+    },
+    retry: false,
+  });
+};
+
 export const useWearLogChanges = () => {
   const accessToken = useAccessToken();
   const client = useQueryClient();
@@ -47,6 +62,12 @@ export const useWearLogChanges = () => {
   return {
     create: async (wearLog: NewWearLog) => {
       const created = await createWearLog(await accessToken(), wearLog);
+      if (created.source === 'suggestion') {
+        client.setQueryData<WearLog[]>([...todayKey, created.wornOn], (logs = []) => [
+          ...logs,
+          created,
+        ]);
+      }
       refresh();
       if (wearLog.source !== 'suggestion') refreshSuggestions();
       return created;
@@ -62,6 +83,9 @@ export const useWearLogChanges = () => {
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 404)) throw error;
       }
+      client.setQueriesData<WearLog[]>({ queryKey: todayKey }, (logs) =>
+        logs?.filter((log) => log.id !== id),
+      );
       announceChange(id, null);
       refresh();
       refreshSuggestions();

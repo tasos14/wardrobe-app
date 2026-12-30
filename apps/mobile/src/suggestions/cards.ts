@@ -20,7 +20,7 @@ export interface Today {
   missing: Category[];
 }
 
-const combinationOf = (items: Item[]) =>
+export const combinationOf = (items: Item[]) =>
   items
     .filter(({ category }) => category !== 'accessory')
     .map(({ id }) => id)
@@ -39,12 +39,20 @@ export const toToday = ({ band, suggestions, missing }: SuggestionList): Today =
   cards: suggestions.map(toCard),
 });
 
+const anchorOf = ({ items }: Card) =>
+  items.find(({ category }) => category === 'top' || category === 'one_piece')?.id;
+
+export const onScreen = ({ cards }: Today) =>
+  cards.flatMap(({ id, items }) => [id.split(','), items.map((item) => item.id)]);
+
 export const withoutSkipped = (today: Today, skipped: Card, fresh: Today | null): Today => {
   const taken = new Set([
     ...today.cards.flatMap(({ id, items }) => [id, combinationOf(items)]),
     skipped.id,
   ]);
-  const replacement = fresh?.cards.find((card) => !taken.has(card.id));
+  const others = fresh?.cards.filter((card) => !taken.has(card.id)) ?? [];
+  const anchors = new Set(today.cards.filter(({ id }) => id !== skipped.id).map(anchorOf));
+  const replacement = others.find((card) => !anchors.has(anchorOf(card))) ?? others[0];
   const cards = today.cards.flatMap((card) => {
     if (card.id !== skipped.id) return [card];
     return replacement ? [replacement] : [];

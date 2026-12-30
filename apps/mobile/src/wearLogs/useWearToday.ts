@@ -1,13 +1,10 @@
 import type { NewWearLog, WearLog, WearSource } from '@wardrobe/shared';
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
 import { ConnectionError } from '../api';
 import type { TranslationKey } from '../i18n';
 import { today, utcOffsetMinutes } from './days';
 import { onWearLogChanged, useWearLogChanges } from './queries';
-
-const millisecondsBetweenDayChecks = 60 * 1000;
+import { useDayCheck } from './useDayCheck';
 
 interface TodaysLog {
   id: string;
@@ -40,17 +37,7 @@ const useTodaysLog = () => {
     [],
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      forgetEarlierDay();
-      const timer = setInterval(forgetEarlierDay, millisecondsBetweenDayChecks);
-      const subscription = AppState.addEventListener('change', forgetEarlierDay);
-      return () => {
-        clearInterval(timer);
-        subscription.remove();
-      };
-    }, [forgetEarlierDay]),
-  );
+  useDayCheck(forgetEarlierDay);
 
   return { logged, setLogged, forgetEarlierDay };
 };

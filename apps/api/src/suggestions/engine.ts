@@ -34,6 +34,7 @@ export interface EngineInput {
   feelsLike?: number;
   date: string;
   seed: number;
+  exclude?: string[][];
 }
 
 export interface EngineResult {
@@ -181,18 +182,26 @@ const savedCombinations = (eligible: Piece[], { savedOutfits, band }: EngineInpu
 const recentFeedback = (input: EngineInput, hashOf: Hashes) => {
   const byId = new Map(input.items.map((piece) => [piece.id, piece]));
   const points = new Map<string, number>();
-  const skippedToday = new Set<string>();
+  const leftOut = new Set<string>();
   const signatures = new Set<number>();
+  const known = (itemIds: string[]) => {
+    const pieces = itemIds.flatMap((id) => byId.get(id) ?? []);
+    if (pieces.length !== itemIds.length) return undefined;
+    signatures.add(signatureOf(pieces, hashOf));
+    return combinationKey(pieces);
+  };
+  for (const itemIds of input.exclude ?? []) {
+    const key = known(itemIds);
+    if (key !== undefined) leftOut.add(key);
+  }
   for (const { itemIds, action, date } of input.feedback) {
     if (daysBetween(date, input.date) >= feedbackDays) continue;
-    const pieces = itemIds.flatMap((id) => byId.get(id) ?? []);
-    if (pieces.length !== itemIds.length) continue;
-    const key = combinationKey(pieces);
-    signatures.add(signatureOf(pieces, hashOf));
+    const key = known(itemIds);
+    if (key === undefined) continue;
     points.set(key, (points.get(key) ?? 0) + feedbackPoints[action]);
-    if (action === 'skipped' && date === input.date) skippedToday.add(key);
+    if (action === 'skipped' && date === input.date) leftOut.add(key);
   }
-  return { points, skippedToday, signatures };
+  return { points, leftOut, signatures };
 };
 
 interface Candidate {
@@ -220,7 +229,7 @@ const keepBestOfAnchor = (best: Map<string, Candidate[]>, candidate: Candidate) 
 
 const ranked = (eligible: Piece[], input: EngineInput, rest: Rest) => {
   const hashOf = seededHashes(input);
-  const { points, skippedToday, signatures } = recentFeedback(input, hashOf);
+  const { points, leftOut, signatures } = recentFeedback(input, hashOf);
   const saved = savedCombinations(eligible, input);
   for (const pieces of saved.values()) signatures.add(signatureOf(pieces, hashOf));
   const best = new Map<string, Candidate[]>();
@@ -228,7 +237,7 @@ const ranked = (eligible: Piece[], input: EngineInput, rest: Rest) => {
   const consider = (pieces: Piece[], isSaved: boolean) => {
     const signature = signatureOf(pieces, hashOf);
     const key = signatures.has(signature) ? combinationKey(pieces) : undefined;
-    if (key !== undefined && (skippedToday.has(key) || (!isSaved && saved.has(key)))) return;
+    if (key !== undefined && (leftOut.has(key) || (!isSaved && saved.has(key)))) return;
     const feedback = key === undefined ? 0 : (points.get(key) ?? 0);
     const score =
       recencyScore(pieces, rest) +

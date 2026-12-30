@@ -5,6 +5,7 @@ import { utcOffsetSchema } from './wearLogs';
 import { temperatureBandSchema, type TemperatureBand } from './weather';
 
 const largestSeed = 2_147_483_647;
+const mostExcluded = 6;
 
 const locationSchema = z.strictObject({
   lat: z.number().min(-90).max(90),
@@ -18,6 +19,7 @@ export const suggestionRequestSchema = z
     band: temperatureBandSchema.optional(),
     location: locationSchema.optional(),
     seed: z.number().int().min(0).max(largestSeed).default(0),
+    exclude: z.array(itemIdsSchema).max(mostExcluded).default([]),
   })
   .refine(({ band, location }) => (band === undefined) !== (location === undefined), {
     path: ['band'],

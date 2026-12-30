@@ -4,7 +4,7 @@ import { ApiError, getSuggestions, sendFeedback } from '../api';
 import { useAccessToken } from '../auth/useAccessToken';
 import { useOutfitChanges } from '../outfits/queries';
 import { today, utcOffsetMinutes } from '../wearLogs/days';
-import { toToday, withCard, withoutSkipped, type Card, type Today } from './cards';
+import { onScreen, toToday, withCard, withoutSkipped, type Card, type Today } from './cards';
 
 export interface Conditions {
   occasion: Occasion | undefined;
@@ -24,8 +24,8 @@ export const useSuggestions = ({ occasion, band, source, locate }: Conditions) =
   const queryKey = ['suggestions', today(), occasion, band, source];
   const ready = occasion !== undefined && band !== undefined;
 
-  const load = async () => {
-    const asked = { occasion: occasion!, utcOffsetMinutes: utcOffsetMinutes() };
+  const load = async (exclude: string[][] = []) => {
+    const asked = { occasion: occasion!, utcOffsetMinutes: utcOffsetMinutes(), exclude };
     const location = await locate?.().catch(() => undefined);
     if (location) {
       try {
@@ -39,7 +39,7 @@ export const useSuggestions = ({ occasion, band, source, locate }: Conditions) =
 
   const query = useQuery({
     queryKey,
-    queryFn: ready ? load : skipToken,
+    queryFn: ready ? () => load() : skipToken,
     staleTime: Infinity,
     retry: false,
     networkMode: 'always',
@@ -55,7 +55,8 @@ export const useSuggestions = ({ occasion, band, source, locate }: Conditions) =
       itemIds: card.items.map(({ id }) => id),
     });
     await client.cancelQueries({ queryKey });
-    const fresh = await load().catch(() => null);
+    const shown = client.getQueryData<Today>(queryKey);
+    const fresh = await load(shown && onScreen(shown)).catch(() => null);
     change((current) => withoutSkipped(current, card, fresh));
   };
 

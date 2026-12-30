@@ -12,6 +12,8 @@ const en = {
   suggestionTitle: 'Outfit idea {number}',
   forSuggestion: '{action}, outfit idea {number}',
   wearingThis: 'Wearing this',
+  loggedOutfitTitle: 'Today’s outfit {number}',
+  forLoggedOutfit: '{action}, today’s outfit {number}',
   skip: 'Skip',
   saveOutfit: 'Save outfit',
   savedOutfit: '✓ Saved to your outfits',
