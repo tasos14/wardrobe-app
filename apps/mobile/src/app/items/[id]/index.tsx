@@ -6,10 +6,12 @@ import { ItemPhoto } from '../../../components/ItemPhoto';
 import { LoadedItem } from '../../../components/LoadedItem';
 import { t } from '../../../i18n';
 import { detailsOf } from '../../../items/details';
+import { useProfile } from '../../../profile/queries';
 import { spacing, useThemeColors } from '../../../theme';
 
 function Details({ item }: { item: Item }) {
   const colors = useThemeColors();
+  const currency = useProfile().data?.currency;
   const edit = () => router.push({ pathname: '/items/[id]/edit', params: { id: item.id } });
 
   return (
@@ -18,7 +20,7 @@ function Details({ item }: { item: Item }) {
       contentContainerStyle={styles.content}
     >
       <ItemPhoto item={item} label={t('currentPhoto')} style={styles.photo} />
-      {detailsOf(item).map(([label, value]) => (
+      {detailsOf(item, currency).map(([label, value]) => (
         <View key={label} accessible accessibilityLabel={`${t(label)}: ${value}`}>
           <Text style={{ color: colors.mutedText }}>{t(label)}</Text>
           <Text style={[styles.value, { color: colors.text }]}>{value}</Text>

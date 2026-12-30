@@ -180,6 +180,30 @@ The outfit must be the user's own, not deleted and not incomplete. `itemIds` hol
 
 The list is ordered by `wornOn`, newest first, then by when the entry was made, and takes `limit` and `cursor` as items do.
 
+## Insights
+
+`GET /v1/insights?utcOffsetMinutes=120` returns usage figures for the items in the closet. `utcOffsetMinutes` is required and means the same as for wear logs.
+
+```json
+{
+  "mostWorn": [],
+  "leastWorn": [],
+  "unused": [],
+  "costPerWear": [{ "item": {}, "cost": 2.5 }],
+  "leftOut": { "withoutPrice": 3, "withoutWears": 1 }
+}
+```
+
+Items are whole items, as described above. Deleted items are left out of every figure. Wears are counted as in `timesWorn`, so several logs on one date count once.
+
+- `mostWorn`: up to 5 items worn at least once, most wears first; ties go to the latest worn.
+- `leastWorn`: up to 5 items, never worn ones included, fewest wears first; ties go to the longest unworn, then the longest owned. With few items it can repeat `mostWorn`.
+- `unused`: every item last worn 90 days ago or more, and every never worn item added 90 days ago or more, longest unused first.
+- `costPerWear`: `price` divided by `timesWorn`, rounded to two decimals, highest first.
+- `leftOut`: items missing from `costPerWear`. `withoutPrice` counts those with no price; `withoutWears` counts priced items never worn.
+
+Amounts are in the profile's `currency`. Changing it converts nothing.
+
 ## Weather
 
 `GET /v1/weather?lat=38&lon=23.7` returns today's weather there:

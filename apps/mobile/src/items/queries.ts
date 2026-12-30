@@ -9,6 +9,7 @@ import {
 import type { Item, ItemFilters, ItemList, NewItem } from '@wardrobe/shared';
 import { createItem, deleteItem, getItem, listItems, updateItem, ApiError } from '../api';
 import { useAccessToken } from '../auth/useAccessToken';
+import { insightItem, insightsKey } from '../insights/queries';
 import type { ItemChanges } from './draft';
 
 const listKey = ['items', 'list'];
@@ -22,7 +23,7 @@ const listedItem = (client: QueryClient, id: string) => {
     const item = data?.pages.flatMap((page) => page.items).find((listed) => listed.id === id);
     if (item) return { item, updatedAt: client.getQueryState(key)?.dataUpdatedAt };
   }
-  return undefined;
+  return insightItem(client, id);
 };
 
 const removeFromLists = (client: QueryClient, id: string) =>
@@ -74,6 +75,7 @@ export const useItemChanges = () => {
     void client.invalidateQueries({ queryKey: listKey });
     void client.invalidateQueries({ queryKey: ['outfits'] });
     void client.invalidateQueries({ queryKey: ['wear-logs'] });
+    void client.invalidateQueries({ queryKey: insightsKey });
   };
 
   const keep = (item: Item) => {

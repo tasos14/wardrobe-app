@@ -1,6 +1,7 @@
 import {
   errorResponseSchema,
   healthResponseSchema,
+  insightsSchema,
   itemListSchema,
   itemSchema,
   outfitListSchema,
@@ -156,4 +157,10 @@ export const getWeather = async (accessToken: string, { lat, lon }: Coordinates)
 export const searchCities = async (accessToken: string, q: string) => {
   const response = await request(accessToken, `/cities?${new URLSearchParams({ q }).toString()}`);
   return citySearchSchema.parse(await response.json());
+};
+
+export const getInsights = async (accessToken: string, utcOffsetMinutes: number) => {
+  const query = new URLSearchParams({ utcOffsetMinutes: String(utcOffsetMinutes) }).toString();
+  const response = await request(accessToken, `/insights?${query}`);
+  return insightsSchema.parse(await response.json());
 };

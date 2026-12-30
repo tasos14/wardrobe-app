@@ -63,6 +63,14 @@ export const fakeServer = () => {
     '/v1/items': () => ok({ items: [], nextCursor: null }),
     '/v1/outfits': () => ok({ outfits: [], nextCursor: null }),
     '/v1/wear-logs': () => ok({ wearLogs: [], nextCursor: null }),
+    '/v1/insights': () =>
+      ok({
+        mostWorn: [],
+        leastWorn: [],
+        unused: [],
+        costPerWear: [],
+        leftOut: { withoutPrice: 0, withoutWears: 0 },
+      }),
   };
   const requests: Request[] = [];
 

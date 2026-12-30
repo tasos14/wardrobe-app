@@ -11,6 +11,7 @@ import {
   notFound,
   rateLimited,
 } from './errors';
+import { insightRoutes } from './insights/routes';
 import { itemRoutes } from './items/routes';
 import { loggerOptions, type LoggerSettings } from './logging';
 import { outfitRoutes } from './outfits/routes';
@@ -84,6 +85,7 @@ export const buildApp = (options: AppOptions) => {
         itemRoutes(v1, database, photoStore);
         outfitRoutes(v1, database, photoStore);
         wearLogRoutes(v1, database, photoStore);
+        insightRoutes(v1, database, photoStore);
         uploadRoutes(v1, photoStore);
         weatherRoutes(v1, weatherProvider, weatherAt);
         suggestionRoutes(v1, database, photoStore, weatherAt);

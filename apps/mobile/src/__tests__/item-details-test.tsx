@@ -35,7 +35,7 @@ describe('item details', () => {
       'Warmth: Light',
       'Occasions: Work, Casual',
       'Brand: Acme',
-      'Price: 19.99',
+      'Price: 19.99 EUR',
       'Purchase date: 2026-02-28',
       'Notes: Dry clean',
       'Added: 2026-03-01',
